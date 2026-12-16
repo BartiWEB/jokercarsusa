@@ -83,7 +83,7 @@ app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => 
     rent = { item, from, to };
   }
   const email = (fields.find(f => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1])) || [])[1] || '';
-  const lead = { id: Date.now(), at: new Date().toISOString(), form: clip(b.form, 120) || 'Formularz', page: clip(b.page, 200), fields, status: 'nowe', note: '', rent };
+  const lead = { id: Date.now(), at: new Date().toISOString(), form: (clip(b.form, 120) || 'Formularz') + (rent ? ' – ' + RENT.ITEMS[rent.item] : ''), page: clip(b.page, 200), fields, status: 'nowe', note: '', rent };
   const leads = store.read('leads', []);
   store.write('leads', [lead, ...leads].slice(0, 2000));
   res.json({ ok: true });
