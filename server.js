@@ -84,6 +84,14 @@ app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => 
 });
 
 /* ---------- strony z treścią (edytowalne w panelu) ---------- */
+function bodyTypes() {
+  // kafelki „Wybierz typ pojazdu”: stała kolejność + liczba opublikowanych aut danego typu
+  const cnt = {};
+  S.published().forEach(l => { const t = l.type || l.category; if (t) cnt[t] = (cnt[t] || 0) + 1; });
+  const base = ['SUV', 'Sedan', 'Kombi', 'Coupe', 'Cabrio', 'Hatchback', 'Pickup'];
+  return [...base, ...Object.keys(cnt).filter(t => !base.includes(t))].map(t => [t, cnt[t] || 0]);
+}
+
 function homeCars() {
   // strona główna: najpierw wyróżnione auta na sprzedaż, potem najnowsze auta klientów (max 8)
   const pub = S.published().sort(S.sortNewest);
@@ -142,7 +150,7 @@ app.get('*', (req, res, next) => {
   const page = meta(req, {
     ...p, editable: true,
     title: home ? p.title : `${p.title} – JOKER CARS USA`,
-    script: home ? String(p.script || '').replace('__CARS__', JSON.stringify(homeCars()).replace(/</g, '\\u003c')) : p.script,
+    script: home ? String(p.script || '').replace('__CARS__', JSON.stringify(homeCars()).replace(/</g, '\\u003c')).replace('__TYPES__', JSON.stringify(bodyTypes()).replace(/</g, '\\u003c')) : p.script,
     jsonld: home || p.path === '/kontakt/' ? jsonLdOrg(req) : null,
     head: p.head || ''
   });
