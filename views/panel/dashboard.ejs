@@ -15,7 +15,7 @@
 <div><i>4</i>Zdjęcia z aukcji i z portu do pobrania</div>
 <div><i>5</i>Miejsce na zdjęcia do wyceny rzeczoznawcy (min. <%= MIN_FOTO %>)</div>
 </div></div>
-<% } else { const a = cars[sel], p = a.panel, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
+<% } else { const a = cars[sel], p = a, src = (k, f) => f.url || `/panel-klienta/plik/${a.id}/${k}/${encodeURIComponent(f.name)}`, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
 <p class="sub"><%= cars.length > 1 ? `Masz ${cars.length} auta w imporcie. Wybierz auto:` : 'Twoje auto w imporcie:' %></p>
 <% if (cars.length > 1) { %><div class="tabs" role="group" aria-label="Twoje auta"><% cars.forEach((c, i) => { %><a class="tabbtn" href="?auto=<%= c.id %>" aria-pressed="<%= i === sel %>"><%= c.title %><small><%= c.transport ? STS[c.transport - 1] : 'Zakup na aukcji' %></small></a><% }) %></div><% } %>
 <div class="card"><div class="row"><h2><b><%= a.title %></b></h2><% if (a.transport) { %><span class="pill2" style="background:<%= col %>22;color:<%= col %>;border:1px solid <%= col %>66">● <%= STS[st] %></span><% } %></div>
@@ -30,23 +30,24 @@
 <div><span>Śledzenie kontenera</span><b><% if (p.tracking) { %><a href="<%= p.tracking %>" target="_blank" rel="noopener">Otwórz tracking ↗</a><% } else { %>—<% } %></b></div>
 <div><span>Odprawa celna</span><b><% if (p.auth) { %><a href="<%= p.auth %>" target="_blank" rel="noopener">Upoważnienie do odprawy celnej ↗</a><% } else { %>—<% } %></b></div>
 </div>
+<% if (p.auth) { %><div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 18px;border-radius:14px;background:rgba(247,39,35,.1);border:1px solid rgba(247,39,35,.45)"><div><b>Upoważnienie do odprawy celnej</b><div class="sub" style="margin:2px 0 0;font-size:14px">Kliknij i uzupełnij upoważnienie potrzebne do odprawy.</div></div><a class="btn red sm" href="<%= p.auth %>" target="_blank" rel="noopener">Uzupełnij upoważnienie ↗</a></div><% } %>
 <div class="yn">
 <div class="<%= p.tr ? 't' : 'n' %>"><span>Tłumaczenie dokumentów</span><b class="<%= p.tr ? 't' : 'n' %>"><%= p.tr ? 'TAK' : 'NIE' %></b></div>
 <div class="<%= p.ex ? 't' : 'n' %>"><span>Wycena do akcyzy</span><b class="<%= p.ex ? 't' : 'n' %>"><%= p.ex ? 'TAK' : 'NIE' %></b></div>
 </div></div>
 <div class="card"><h3>Dokumenty pojazdu</h3><p class="sub">Aktualny status: <b style="color:#fff"><%= DOCS[p.doc || 0] %></b></p>
 <div class="docs"><% DOCS.forEach((t, i) => { const d = p.doc || 0; %><div class="<%= i < d ? 'done' : i === d ? 'cur' : '' %>"><i><%= i < d ? '✓' : i === d ? '•' : '' %></i><%= t %></div><% }) %></div>
-<% if ((p.docs_f || []).length) { %><div class="tools" style="margin-top:12px"><% p.docs_f.forEach(f => { %><a class="btn ghost sm" href="/panel-klienta/plik/<%= a.id %>/docs/<%= f.name %>" target="_blank">📄 <%= f.orig || f.name %></a><% }) %></div><% } %></div>
-<div class="card"><h3>Zdjęcia z aukcji</h3><% if (a.gallery.length) { %><div class="gal"><% a.gallery.forEach(u => { %><figure><img src="<%= u %>" alt="" loading="lazy"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia pojawią się wkrótce.</p><% } %></div>
+<% if ((p.docs_f || []).length) { %><div class="tools" style="margin-top:12px"><% p.docs_f.forEach(f => { %><a class="btn ghost sm" href="<%= src('docs', f) %>" target="_blank">📄 <%= f.orig || f.name %></a><% }) %></div><% } %></div>
+<div class="card"><div class="row"><h3>Zdjęcia z aukcji</h3><% if ((a.auction || []).some(f => f.name)) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/auction">Pobierz wszystkie (ZIP)</a><% } %></div><% if ((a.auction || []).length) { %><div class="gal"><% a.auction.forEach(f => { %><figure><img src="<%= src('auction', f) %>" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia pojawią się wkrótce.</p><% } %></div>
 <div class="card"><div class="row"><h3>Zdjęcia z portu</h3><% if ((p.port_ph || []).length) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/port">Pobierz wszystkie (ZIP)</a><% } %></div>
-<% if ((p.port_ph || []).length) { %><div class="gal"><% p.port_ph.forEach(f => { %><figure><img src="/panel-klienta/plik/<%= a.id %>/port/<%= f.name %>" alt="" loading="lazy"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia z portu dodamy, gdy auto dotrze do portu.</p><% } %></div>
+<% if ((p.port_ph || []).length) { %><div class="gal"><% p.port_ph.forEach(f => { %><figure><img src="<%= src('port', f) %>" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia z portu dodamy, gdy auto dotrze do portu.</p><% } %></div>
 <div class="card" id="rz"><div class="row"><h3>Zdjęcia do wyceny rzeczoznawcy</h3><b style="color:<%= full ? 'var(--gr)' : 'var(--y)' %>"><%= n %> / <%= MIN_FOTO %><%= full ? ' ✓' : '' %></b></div>
 <p class="sub">Wgraj minimum <%= MIN_FOTO %> zdjęć auta po odbiorze (przód, tył, boki, wnętrze, licznik, tabliczka VIN, uszkodzenia). Joker Cars przekaże je rzeczoznawcy.</p>
 <div class="meter<%= full ? ' full' : '' %>"><i style="width:<%= Math.min(100, n / MIN_FOTO * 100) %>%"></i></div>
 <form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/" enctype="multipart/form-data" id="upf">
 <label class="drop" id="drop"><input type="file" name="files" accept="image/*" multiple id="fi"><b>+ Dodaj zdjęcia</b><br><span class="sub">Kliknij lub przeciągnij pliki tutaj</span></label>
 <noscript><button class="btn red sm" type="submit" style="margin-top:10px">Wyślij zdjęcia</button></noscript></form>
-<% if (n) { %><div class="gal"><% p.appr.forEach((f, i) => { %><figure><img src="/panel-klienta/plik/<%= a.id %>/appr/<%= f.name %>" alt="Zdjęcie <%= i + 1 %>" loading="lazy"><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/"><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form></figure><% }) %></div><% } %>
+<% if (n) { %><div class="gal"><% p.appr.forEach((f, i) => { %><figure><img src="<%= src('appr', f) %>" alt="Zdjęcie <%= i + 1 %>" loading="lazy" referrerpolicy="no-referrer"><% if (f.name && f.by !== 'biuro') { %><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/"><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form><% } %></figure><% }) %></div><% } %>
 </div>
 <% } %>
 <p class="sub" style="margin-top:24px">Pytania? Zadzwoń: <a href="<%= site.phoneHref %>" style="color:#fff;font-weight:700"><%= site.phone %></a> lub napisz na <a href="<%= site.waHref %>" style="color:#fff;font-weight:700">WhatsApp</a>.</p>

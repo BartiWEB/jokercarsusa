@@ -4,8 +4,8 @@ const $ = s => document.querySelector(s), app = $('#app'), who = $('#who'), mod 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => n === '' || n == null || isNaN(+n) ? '' : Number(n).toLocaleString('pl-PL');
 let curSave = null;
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && view === 'edytor' && curSave) { e.preventDefault(); curSave(); } });
-let D = null, view = 'ogloszenia', st = { status: 'all', q: '', cond: '', cat: '', type: '', make: '', model: '', page: 1, sel: new Set() }, dirty = false;
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && (view === 'edytor' || mode === 'panel') && curSave) { e.preventDefault(); curSave(); } });
+let D = null, mode = localStorage.getItem('jcMode') || 'panel', pview = 'auta', view = 'ogloszenia', st = { status: 'all', q: '', cond: '', cat: '', type: '', make: '', model: '', page: 1, sel: new Set() }, dirty = false;
 
 async function api(url, opt = {}) {
   const o = { method: opt.method || 'GET', headers: {} };
@@ -35,10 +35,14 @@ function loginView() {
 }
 async function boot() { try { D = await api('bootstrap'); } catch (e) { D = null; } render(); }
 
-function shell(inner) {
-  who.innerHTML = `<div><span class="nm">Joker Cars</span><small class="nm">Administrator</small></div><div class="av" aria-hidden="true">JC</div><button class="btn ghost sm" id="out">Wyloguj</button>`;
+function topbar() {
+  who.innerHTML = `<div class="mode" role="group" aria-label="Część panelu"><button data-mode="panel" aria-pressed="${mode === 'panel'}">Panel klientów</button><button data-mode="www" aria-pressed="${mode === 'www'}">Strona www</button></div><div class="av" aria-hidden="true" title="Joker Cars – administrator">JC</div><button class="btn ghost sm" id="out">Wyloguj</button>`;
   $('#out').onclick = async () => { await api('logout', { method: 'POST' }).catch(() => {}); D = null; render(); };
-  const items = [['ogloszenia', 'Ogłoszenia'], ['slowniki', 'Słowniki'], ['klienci', 'Klienci'], ['zapytania', 'Zapytania', D.leadsNew], ['strony', 'Strony i treści'], ['ustawienia', 'Ustawienia']];
+  who.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (b.dataset.mode === mode) return; if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; curSave = null; mode = b.dataset.mode; localStorage.setItem('jcMode', mode); render(); });
+}
+function shell(inner) {
+  topbar();
+  const items = [['ogloszenia', 'Ogłoszenia'], ['slowniki', 'Słowniki'], ['zapytania', 'Zapytania', D.leadsNew], ['strony', 'Strony i treści'], ['ustawienia', 'Ustawienia']];
   app.innerHTML = `<div class="ad"><nav class="side" aria-label="Panel">${items.map(([k, t, n]) => `<button data-v="${k}" aria-current="${view === k || (view === 'edytor' && k === 'ogloszenia')}">${t}${n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('')}
   <a class="btn ghost sm" href="/" target="_blank" style="margin-top:auto">Zobacz stronę ↗</a></nav><section class="main" id="main">${inner}</section></div>`;
   app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; view = b.dataset.v; render(); });
@@ -46,6 +50,9 @@ function shell(inner) {
 }
 function render() {
   if (!D) return loginView();
+  curSave = null;
+  if (mode === 'panel') return pview === 'klienci' ? clientsView() : carsView();
+  if (view === 'klienci') view = 'ogloszenia';
   ({ ogloszenia: listView, edytor: () => editor(st.editId), slowniki: taxView, klienci: clientsView, zapytania: leadsView, strony: pagesView, ustawienia: settingsView })[view]();
 }
 
@@ -69,9 +76,9 @@ function listView() {
   <input type="search" id="q" placeholder="Szukaj: tytuł, VIN, klient…" value="${esc(st.q)}"></div>
   <table class="tb"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Zaznacz wszystkie"></th><th class="hm">ID</th><th>Tytuł</th><th>Stan</th><th class="hm">Kategoria</th><th class="hm">Marka</th><th>Cena</th><th title="Wyróżnione">★</th><th class="hm">Data</th><th>Status</th></tr></thead>
   <tbody>${rows.map(l => `<tr><td><input type="checkbox" data-c="${l.id}"${st.sel.has(l.id) ? ' checked' : ''} aria-label="Zaznacz"></td><td class="hm">${l.id}</td>
-  <td><a class="tt" href="#" data-e="${l.id}">${esc(l.title)}</a>${l.panel && l.panel.client ? `<div style="font-size:12.5px;color:var(--m)">Klient: ${esc(nameOf(l.panel.client))}${l.panel.vin ? ' · ' + esc(l.panel.vin) : ''}</div>` : ''}
+  <td><a class="tt" href="#" data-e="${l.id}">${esc(l.title)}</a>
   <div class="act"><button data-e="${l.id}">Edytuj</button><a href="/listing/${esc(l.slug)}/" target="_blank">Zobacz</a>${l.status === 'trash' ? `<button data-st="${l.id}:publish">Przywróć</button><button class="dng" data-del="${l.id}">Usuń na stałe</button>` : `<button class="dng" data-st="${l.id}:trash">Kosz</button>`}</div></td>
-  <td>${esc(COND[l.condition])}</td><td class="hm">${esc(l.category)}</td><td class="hm">${esc(l.make)}</td><td>${l.price ? fmt(l.price) + ' zł' : '—'}</td>
+  <td>${esc(COND[l.condition])}</td><td class="hm">${esc(l.category)}</td><td class="hm">${esc(l.make)}</td><td>${l.sold ? '<span class="badge b-trash" style="background:rgba(247,39,35,.15);color:#FF8A87">Sprzedane</span>' : l.price ? fmt(l.price) + ' zł' : '—'}</td>
   <td><button class="star${l.featured ? ' on' : ''}" data-star="${l.id}" aria-label="Wyróżnione">★</button></td><td class="hm">${esc(l.posted)}</td><td><span class="badge b-${l.status}">${STN[l.status]}</span></td></tr>`).join('') || '<tr><td colspan="10" class="empty">Brak ogłoszeń.</td></tr>'}</tbody></table>
   <div class="pg">${f.length} elementów · strona ${st.page} z ${pages} <button data-p="-1" aria-label="Poprzednia">‹</button><button data-p="1" aria-label="Następna">›</button></div>`);
   m.querySelector('#new').onclick = () => { st.editId = 'new'; view = 'edytor'; render(); };
@@ -94,7 +101,6 @@ function editor(id) {
   const l = id === 'new' ? { id: null, title: '', slug: '', status: 'draft', condition: 'sprzedaz', category: '', type: '', make: '', model: '', price: '', featured: false, posted: new Date().toISOString().slice(0, 10), year: '', miles: '', engine: '', power: '', cylinders: '', fuel: '', gearbox: '', drive: '', color: '', doors: '', equipment: [], description: '', gallery: [], transport: 0, extra: [], panel: null }
     : JSON.parse(JSON.stringify(D.listings.find(x => x.id === id)));
   if (!l) { view = 'ogloszenia'; return render(); }
-  if (id === 'new' && st.newFor) { l.condition = 'klienci'; l.panel = { client: st.newFor, vin: '', buy: '', container: '', carrier: '', tracking: '', port: '', auth: '', tr: false, ex: false, doc: 0, port_ph: [], appr: [], docs_f: [] }; st.newFor = null; }
   const P = l.panel || { client: '', vin: '', buy: '', container: '', carrier: '', tracking: '', port: '', auth: '', tr: false, ex: false, doc: 0, port_ph: [], appr: [], docs_f: [] };
   const sel = (n, arr, v, lab) => `<label>${lab}<select name="${n}">${optList(arr, v)}</select></label>`;
   const inp = (n, v, lab, t = 'text', extra = '') => `<label>${lab}<input name="${n}" type="${t}" value="${esc(v)}" ${extra}></label>`;
@@ -115,17 +121,6 @@ function editor(id) {
    <div class="card"><div class="row"><h3>Galeria (zdjęcia z aukcji)</h3><span class="sub">Przeciągnij, by zmienić kolejność. Pierwsze = okładka.</span></div>
     <div class="gal2" id="gal">${l.gallery.map((u, i) => `<figure draggable="true" data-i="${i}"><img src="${esc(u)}" alt="" loading="lazy"><button type="button" data-gdel="${i}" aria-label="Usuń zdjęcie">✕</button></figure>`).join('')}</div>
     <div class="tools"><label class="btn ghost sm" style="cursor:pointer">+ Wgraj zdjęcia<input type="file" accept="image/*" multiple id="gup" hidden></label><input class="inp" id="gurl" placeholder="…albo wklej link do zdjęcia https://" style="flex:1 1 240px"><button type="button" class="btn ghost sm" id="gadd">Dodaj link</button></div></div>
-   <div class="card" id="pk" ${l.condition === 'klienci' ? '' : 'hidden'}><h3>Panel klienta <span class="sub" style="font-size:13px">(widzi tylko przypisany klient po zalogowaniu)</span></h3>
-    <div class="fg" style="margin-top:12px"><label>Klient<select name="p_client">${optList((D.clients || []).map(c => [c.id, `${c.first} ${c.last} · ${c.email}`]), P.client, '— brak —')}</select></label><label>&nbsp;<button type="button" class="btn ghost sm" id="newcl" style="width:100%">+ Nowy klient</button></label>
-    ${inp('p_vin', P.vin, 'VIN', 'text', 'style="text-transform:uppercase" maxlength="17"')}${inp('p_buy', P.buy, 'Data zakupu', 'date')}${inp('p_port', P.port, 'Port wysyłkowy')}${inp('p_container', P.container, 'Nr kontenera')}${inp('p_carrier', P.carrier, 'Przewoźnik')}
-    ${inp('p_tracking', P.tracking, 'Link do trackingu', 'url', 'placeholder="https://"')}${inp('p_auth', P.auth, 'Link: upoważnienie do odprawy celnej', 'url', 'placeholder="https://"')}</div>
-    <div class="fg" style="margin-top:12px"><label>Dokumenty pojazdu<select name="p_doc">${D.DOCS.map((t, i) => `<option value="${i}"${i === (+P.doc || 0) ? ' selected' : ''}>${i + 1}. ${esc(t)}</option>`).join('')}</select></label>
-    <label class="sw2">Tłumaczenie dokumentów<input type="checkbox" name="p_tr"${P.tr ? ' checked' : ''}></label><label class="sw2">Wycena do akcyzy<input type="checkbox" name="p_ex"${P.ex ? ' checked' : ''}></label></div>
-    ${l.id ? `<div class="sec-t">Zdjęcia z portu (klient może pobrać)</div>${privGal('port', 'port_ph')}<label class="btn ghost sm" style="cursor:pointer;margin-top:10px">+ Wgraj zdjęcia z portu<input type="file" accept="image/*" multiple data-pup="port" hidden></label>
-    <div class="sec-t">Dokumenty do pobrania przez klienta (zdjęcia/skany)</div>${privGal('docs', 'docs_f')}<label class="btn ghost sm" style="cursor:pointer;margin-top:10px">+ Wgraj dokumenty<input type="file" accept="image/*" multiple data-pup="docs" hidden></label>
-    <div class="sec-t">Zdjęcia do wyceny rzeczoznawcy (min. 20, wgrywa biuro lub klient): <span style="color:${(P.appr || []).length >= 20 ? 'var(--gr)' : 'var(--y)'}">${(P.appr || []).length} / 20</span></div>${privGal('appr', 'appr')}
-    <div class="tools" style="margin-top:10px"><label class="btn ghost sm" style="cursor:pointer">+ Wgraj zdjęcia do wyceny (można zaznaczyć wiele naraz)<input type="file" accept="image/*" multiple data-pup="appr" hidden></label>${(P.appr || []).length ? `<a class="btn wh sm" href="/admin/api/listings/${l.id}/zip/appr">Pobierz wszystkie (ZIP)</a>` : ''}</div>` : '<p class="sub" style="margin-top:12px">Zapisz ogłoszenie, aby dodać zdjęcia z portu i dokumenty.</p>'}
-   </div>
   </div>
   <aside><div class="card"><h3>Publikacja</h3><div class="fg" style="grid-template-columns:1fr;margin-top:12px">
    <label>Status<select name="status">${Object.entries(STN).map(([k, t]) => `<option value="${k}"${l.status === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -134,8 +129,8 @@ function editor(id) {
    ${inp('price', l.price, 'Cena (zł, pod dom)', 'text', 'inputmode="numeric" placeholder="np. 148000"')}
    <label>Etap transportu<select name="transport"><option value="0">— nie pokazuj —</option>${D.STATUS.slice(1).map((t, i) => `<option value="${i + 1}"${+l.transport === i + 1 ? ' selected' : ''}>${i + 1}. ${esc(t)}</option>`).join('')}</select></label>
    <label class="sw2">Wyróżnione ★<input type="checkbox" name="featured"${l.featured ? ' checked' : ''}></label>
+   <label class="sw2">Sprzedane ✓<input type="checkbox" name="sold"${l.sold ? ' checked' : ''}></label>
    ${inp('posted', l.posted, 'Data publikacji', 'date')}
-   <label class="sw2" id="ntf" ${l.condition === 'klienci' ? '' : 'hidden'}>E-mail do klienta o zmianie statusu<input type="checkbox" name="notify" checked></label>
   </div><button class="btn red" type="submit" style="width:100%;margin-top:14px">Zapisz</button>
   ${l.id ? `<button type="button" class="btn ghost sm" id="trash" style="width:100%;margin-top:8px">${l.status === 'trash' ? 'Przywróć z kosza' : 'Przenieś do kosza'}</button>` : ''}
   <p class="sub" style="font-size:13px;margin-top:10px">Skrót: Ctrl+S</p></div></aside></form>`);
@@ -143,7 +138,6 @@ function editor(id) {
   f.addEventListener('input', () => dirty = true);
   m.querySelector('#back').onclick = () => { if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; view = 'ogloszenia'; render(); };
   f.make.onchange = () => { l.make = f.make.value; f.model.innerHTML = optList(models(), ''); };
-  f.condition.onchange = () => { const k = f.condition.value === 'klienci'; m.querySelector('#pk').hidden = !k; m.querySelector('#ntf').hidden = !k; };
   m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => { const [c, v] = b.dataset.cmd.split(':'); m.querySelector('#desc').focus(); document.execCommand(c, false, v); dirty = true; });
   m.querySelector('#desc').addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   // galeria
@@ -164,10 +158,9 @@ function editor(id) {
   const save = async () => {
     if (!f.title.value.trim()) { f.title.focus(); return toast('Wpisz tytuł.'); }
     const body = { title: f.title.value, slug: f.slug.value, status: f.status.value, condition: f.condition.value, category: f.category.value, type: f.type.value, make: f.make.value, model: f.model.value,
-      price: f.price.value, featured: f.featured.checked, posted: f.posted.value, year: f.year.value, miles: f.miles.value, engine: f.engine.value, power: f.power.value, cylinders: f.cylinders.value, fuel: f.fuel.value,
+      price: f.price.value, featured: f.featured.checked, sold: f.sold.checked, posted: f.posted.value, year: f.year.value, miles: f.miles.value, engine: f.engine.value, power: f.power.value, cylinders: f.cylinders.value, fuel: f.fuel.value,
       gearbox: f.gearbox.value, drive: f.drive.value, color: f.color.value, doors: f.doors.value, equipment: [...f.querySelectorAll('[name=eq]:checked')].map(x => x.value),
       description: m.querySelector('#desc').innerHTML.trim(), gallery: l.gallery, transport: +f.transport.value, extra: l.extra || [] };
-    if (body.condition === 'klienci') body.panel = { client: f.p_client.value, vin: f.p_vin.value, buy: f.p_buy.value, port: f.p_port.value, container: f.p_container.value, carrier: f.p_carrier.value, tracking: f.p_tracking.value, auth: f.p_auth.value, doc: +f.p_doc.value, tr: f.p_tr.checked, ex: f.p_ex.checked, notify: f.notify.checked };
     const r = l.id ? await api('listings/' + l.id, { method: 'PUT', body }) : await api('listings', { method: 'POST', body });
     upd(r.listing); dirty = false; toast('Zapisano: ' + r.listing.title); st.editId = r.listing.id; editor(r.listing.id);
   };
@@ -213,63 +206,123 @@ function mailBox(r) {
 function addClient(done) {
   const m = modal(`<h2 class="h2" style="font-size:26px">Nowy klient</h2><form class="fg" id="nc" style="margin-top:16px">
   <label>Imię<input name="first" required></label><label>Nazwisko<input name="last" required></label><label>E-mail<input name="email" type="email" required></label><label>Telefon<input name="phone" type="tel"></label>
+  <label style="grid-column:1/-1">Adres<input name="address"></label><label>Kod pocztowy<input name="zip"></label><label>Miejscowość<input name="city"></label>
   <label class="sw2" style="grid-column:1/-1">Wyślij od razu e-mail z kodem logowania<input type="checkbox" name="send" checked></label>
   <div class="row" style="grid-column:1/-1"><button class="btn ghost sm" type="button" data-x>Anuluj</button><button class="btn red sm" type="submit">Utwórz konto</button></div></form>`);
   m.querySelector('#nc').onsubmit = async e => { e.preventDefault(); const f = e.target;
-    const r = await api('clients', { method: 'POST', body: { first: f.first.value, last: f.last.value, email: f.email.value, phone: f.phone.value, send: f.send.checked } });
+    const r = await api('clients', { method: 'POST', body: { first: f.first.value, last: f.last.value, email: f.email.value, phone: f.phone.value, address: f.address.value, zip: f.zip.value, city: f.city.value, send: f.send.checked } });
     D.clients.push(r.client); if (f.send.checked) mailBox(r); else { modal(`<h3>Konto utworzone</h3><p class="sub">Kod jednorazowy: <b style="color:#fff;font-size:20px">${esc(r.code)}</b> (ważny 30 dni)</p><button class="btn red sm" data-x style="margin-top:14px">OK</button>`); }
     done && done(r.client); };
 }
-function assignCar(c) {
-  const mine = () => D.listings.filter(l => l.panel && l.panel.client === c.id && l.status !== 'trash');
-  const md = modal(`<h2 class="h2" style="font-size:24px">Auta klienta: ${esc(c.first)} ${esc(c.last)}</h2>
-  <div id="asMine" style="margin-top:12px"></div>
-  <div class="flt" style="margin-top:16px"><input type="search" id="asq" placeholder="Szukaj auta: marka, model, VIN, rocznik…"></div>
-  <div id="asRes" style="max-height:340px;overflow:auto;margin-top:8px"></div>
-  <p class="sub" style="font-size:13px">Wybrane auto trafi do kategorii „Auta klientów” i pojawi się w panelu klienta. Statusy i zdjęcia uzupełniasz w edycji ogłoszenia.</p>
-  <div class="row" style="margin-top:14px"><button class="btn ghost sm" type="button" id="asNew">+ Nowe auto dla klienta</button><button class="btn red sm" type="button" data-x>Gotowe</button></div>`);
-  const row = (l, btn) => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)">${l.gallery && l.gallery[0] ? `<img src="${esc(l.gallery[0])}" alt="" style="width:64px;height:44px;object-fit:cover;border-radius:8px;flex:none">` : '<span style="width:64px;flex:none"></span>'}<div style="flex:1;min-width:0"><b>${esc(l.title)}</b><div class="sub" style="font-size:12.5px;margin:0">${esc([l.year, l.panel && l.panel.vin, l.panel && l.panel.client && l.panel.client !== c.id ? 'przypisane: ' + nameOf(l.panel.client) : ''].filter(Boolean).join(' · '))}</div></div>${btn}</div>`;
-  const draw = () => {
-    const my = mine();
-    md.querySelector('#asMine').innerHTML = my.length ? `<div class="sub" style="margin:0 0 4px;font-weight:700">Przypisane (${my.length})</div>` + my.map(l => row(l, `<button class="btn ghost sm" data-un="${l.id}">Odepnij</button>`)).join('') : '<p class="sub" style="margin:0">Klient nie ma jeszcze przypisanego auta.</p>';
-    const q = md.querySelector('#asq').value.trim().toLowerCase();
-    const res = D.listings.filter(l => l.status !== 'trash' && !(l.panel && l.panel.client === c.id) && (!q || `${l.title} ${l.make} ${l.model} ${l.year} ${(l.panel || {}).vin || ''}`.toLowerCase().includes(q)))
-      .sort((a, b) => (a.condition === 'klienci') - (b.condition === 'klienci') || 0).reverse().slice(0, 40);
-    md.querySelector('#asRes').innerHTML = res.map(l => row(l, `<button class="btn red sm" data-pin="${l.id}">Przypisz</button>`)).join('') || '<p class="sub">Brak wyników.</p>';
-    md.querySelectorAll('[data-pin],[data-un]').forEach(b => b.onclick = async () => {
-      const id = +(b.dataset.pin || b.dataset.un), l = D.listings.find(x => x.id === id);
-      const go = async () => { const r = await api(`clients/${c.id}/assign`, { method: 'POST', body: { listing: id, unassign: !!b.dataset.un } }); Object.assign(l, r.listing); draw(); };
-      if (b.dataset.pin && l.panel && l.panel.client && l.panel.client !== c.id && !confirmSwap(l)) return;
-      go();
-    });
+/* ---------- PANEL KLIENTÓW: auta osobno od ogłoszeń (nie trafiają na stronę www) ---------- */
+const carName = c => [nameOf(c.client) || 'Bez klienta', c.make || '—', c.model || '—', c.vin || 'brak VIN'].join(' - ');
+const carSrc = (c, kind, f) => f.url || `/admin/api/cars/${c.id}/plik/${kind}/${encodeURIComponent(f.name)}`;
+const TRS = () => ['Zakupione – czeka na odbiór z aukcji', ...[1, 2, 3, 4, 5].map(i => D.STATUS[i])];
+function pshell(inner) {
+  topbar();
+  const nc = (D.cars || []).length, nk = (D.clients || []).length;
+  app.innerHTML = `<section class="pw w"><div class="ptabs" role="group" aria-label="Panel klientów"><button data-pv="auta" aria-pressed="${pview === 'auta'}">Auta klientów <span>${nc}</span></button><button data-pv="klienci" aria-pressed="${pview === 'klienci'}">Klienci <span>${nk}</span></button></div><div id="main">${inner}</div></section>`;
+  app.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; pview = b.dataset.pv; render(); });
+  return $('#main');
+}
+function carsView() {
+  const q = (st.pq || '').trim().toLowerCase();
+  const list = (D.cars || []).filter(c => !q || `${carName(c)} ${nameOf(c.client)} ${(D.clients.find(k => k.id === c.client) || {}).email || ''} ${(D.clients.find(k => k.id === c.client) || {}).phone || ''}`.toLowerCase().includes(q));
+  const m = pshell(`<div class="row"><h1>Auta klientów</h1><button class="btn red sm" id="addcar">+ Dodaj auto</button></div>
+  <p class="sub">Widzisz tylko Ty i klient, do którego auto należy. Te auta nie pokazują się na stronie www.</p>
+  <div class="flt"><input type="search" id="pq" placeholder="Szukaj: wklej VIN albo wpisz imię i nazwisko klienta…" value="${esc(st.pq || '')}" autocomplete="off"></div>
+  <div id="newbox"></div>
+  <div class="plist">${list.map(c => `<details class="pc" data-id="${c.id}"${st.openCar === c.id ? ' open' : ''}><summary>${esc(carName(c))}</summary><div class="pcb"></div></details>`).join('') || `<p class="sub" style="margin-top:20px">${q ? 'Nic nie znaleziono.' : 'Brak aut. Kliknij „+ Dodaj auto”.'}</p>`}</div>`);
+  const pi = m.querySelector('#pq'); pi.oninput = () => { st.pq = pi.value; carsView(); const n = $('#pq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  m.querySelector('#addcar').onclick = () => { const b = m.querySelector('#newbox'); b.innerHTML = `<details class="pc" open><summary>Nowe auto</summary><div class="pcb"></div></details>`; carForm(null, b.querySelector('.pcb')); b.scrollIntoView({ behavior: 'smooth' }); };
+  m.querySelectorAll('details.pc[data-id]').forEach(d => {
+    const fill = () => { if (d.open && !d.querySelector('form')) carForm(D.cars.find(c => c.id === +d.dataset.id), d.querySelector('.pcb')); if (d.open) st.openCar = +d.dataset.id; else if (st.openCar === +d.dataset.id) st.openCar = null; };
+    d.addEventListener('toggle', fill); fill();
+  });
+  if (st.openCar) { const d = m.querySelector(`details[data-id="${st.openCar}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
+}
+function carForm(c0, box) {
+  const c = c0 || { id: null, client: '', make: '', model: '', vin: '', buy: '', year: '', engine: '', miles: '', port: '', transport: 0, container: '', carrier: '', tracking: '', auth: '', tr: false, ex: false, doc: 0, auction: [], port_ph: [], appr: [], docs_f: [] };
+  const T = D.taxonomies || {};
+  const k = D.clients.find(x => x.id === c.client) || null;
+  const i = (n, v, lab, t = 'text', extra = '') => `<label>${lab}<input name="${n}" type="${t}" value="${esc(v)}" ${extra}></label>`;
+  const gal = (kind, key, label) => {
+    const L = c[key] || [];
+    return `<div class="sec"><div class="row"><h3>${label}${kind === 'appr' ? ` <span style="color:${L.length >= 20 ? 'var(--gr)' : 'var(--y)'}">${L.length} / 20</span>` : ` <span class="sub" style="font-size:14px">(${L.length})</span>`}</h3>${L.some(f => f.name) ? `<a class="btn wh sm" href="/admin/api/cars/${c.id}/zip/${kind}">Pobierz wszystkie (ZIP)</a>` : ''}</div>
+    ${L.length ? `<div class="gal2">${L.map((f, n) => `<figure>${kind === 'docs' ? `<a href="${esc(carSrc(c, kind, f))}" target="_blank" class="doc">📄 ${esc(f.orig || f.url || f.name)}</a>` : `<a href="${esc(carSrc(c, kind, f))}" target="_blank"><img src="${esc(carSrc(c, kind, f))}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`}${f.by === 'klient' ? '<span class="by">klient</span>' : ''}<button type="button" data-del="${kind}:${n}" aria-label="Usuń">✕</button></figure>`).join('')}</div>` : `<p class="sub">${kind === 'appr' ? 'Brak zdjęć. Wgrywa je biuro albo klient w swoim panelu (min. 20).' : 'Brak plików.'}</p>`}
+    <div class="tools" style="margin-top:10px"><label class="btn ghost sm" style="cursor:pointer">+ Wgraj ${kind === 'docs' ? 'pliki' : 'zdjęcia'} (można zaznaczyć wiele naraz)<input type="file" accept="image/*" multiple data-up="${kind}" hidden></label>
+    ${kind !== 'appr' ? `<input class="inp" data-lnk="${kind}" placeholder="…albo wklej link(i) do zdjęć https://" style="flex:1 1 260px"><button type="button" class="btn ghost sm" data-addl="${kind}">Dodaj link</button>` : ''}</div></div>`;
   };
-  const confirmSwap = l => { const w = md.querySelector('#asWarn'); if (w && w.dataset.id == l.id) { w.remove(); return true; } md.querySelector('#asRes').insertAdjacentHTML('beforebegin', `<p id="asWarn" data-id="${l.id}" style="color:#FFC542;font-weight:700">To auto jest przypisane do: ${esc(nameOf(l.panel.client))}. Kliknij „Przypisz” jeszcze raz, żeby przenieść je do tego klienta.</p>`); return false; };
-  md.querySelector('#asq').oninput = draw;
-  md.querySelector('#asNew').onclick = () => { st.newFor = c.id; st.editId = 'new'; mod.innerHTML = ''; view = 'edytor'; render(); };
-  md.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === md) clientsView(); });
-  draw();
+  box.innerHTML = `<form class="cf" autocomplete="off">
+  <div class="sec"><div class="row"><h3>Klient</h3>${k ? `<span class="badge ${k.active ? 'b-publish' : 'b-draft'}">${k.active ? 'Konto aktywne' : 'Czeka na 1. logowanie'}</span>` : ''}</div>
+   <div class="fg"><label style="grid-column:1/-1">Wybierz klienta<select name="client"><option value="">— wybierz klienta —</option><option value="__new"${!c.id && !c.client ? ' selected' : ''}>+ Nowy klient</option>${D.clients.map(x => `<option value="${x.id}"${x.id === c.client ? ' selected' : ''}>${esc(x.first)} ${esc(x.last)} · ${esc(x.email)}</option>`).join('')}</select></label></div>
+   <div class="fg" id="kf">${i('k_first', k ? k.first : '', 'Imię')}${i('k_last', k ? k.last : '', 'Nazwisko')}${i('k_phone', k ? k.phone : '', 'Telefon', 'tel')}${i('k_email', k ? k.email : '', 'E-mail (login do panelu)', 'text', 'inputmode="email"')}
+   ${i('k_address', k ? k.address : '', 'Adres (ulica, nr)')}${i('k_zip', k ? k.zip : '', 'Kod pocztowy', 'text', 'placeholder="00-000"')}${i('k_city', k ? k.city : '', 'Miejscowość')}
+   <label class="sw2" id="ksend" style="align-self:end"${k ? ' hidden' : ''}>Wyślij klientowi e-mail z dostępem do panelu<input type="checkbox" name="k_send" checked></label></div>
+   ${k ? `<div class="tools" style="margin-top:10px"><button type="button" class="btn ghost sm" id="kcode">${k.active ? 'Wyślij nowy kod (reset hasła)' : 'Wyślij ponownie dostęp do panelu'}</button></div>` : ''}</div>
+  <div class="sec"><h3>Dane auta</h3><div class="fg">
+   <label>Marka<input name="make" value="${esc(c.make)}" list="dl-make"></label><datalist id="dl-make">${(T.make || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+   ${i('model', c.model, 'Model')}${i('vin', c.vin, 'VIN', 'text', 'style="text-transform:uppercase" maxlength="17"')}${i('buy', c.buy, 'Data zakupu', 'date')}
+   ${i('year', c.year, 'Rocznik', 'text', 'inputmode="numeric" maxlength="4"')}${i('engine', c.engine, 'Silnik', 'text', 'placeholder="np. 3.0 benzyna"')}${i('miles', c.miles, 'Przebieg (mile)', 'text', 'inputmode="numeric"')}${i('port', c.port, 'Port wysyłkowy', 'text', 'placeholder="np. NYC, Savannah"')}</div></div>
+  <div class="sec"><h3>Transport i odprawa</h3><div class="fg">
+   <label>Etap transportu<select name="transport">${TRS().map((t, n) => `<option value="${n}"${n === (+c.transport || 0) ? ' selected' : ''}>${n ? n + '. ' : ''}${esc(t)}</option>`).join('')}</select></label>
+   ${i('container', c.container, 'Numer kontenera')}${i('carrier', c.carrier, 'Przewoźnik')}${i('tracking', c.tracking, 'Link do trackingu auta', 'text', 'inputmode="url" placeholder="https://"')}
+   <label style="grid-column:1/-1">Link: upoważnienie do odprawy celnej (klient kliknie i uzupełni)<input name="auth" type="text" inputmode="url" value="${esc(c.auth)}" placeholder="https://"></label></div>
+   <div class="yn2"><label class="sw2">Tłumaczenie dokumentów<input type="checkbox" name="tr"${c.tr ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label><label class="sw2">Wycena do akcyzy<input type="checkbox" name="ex"${c.ex ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label></div>
+   <div class="fg" style="margin-top:12px"><label>Dokumenty pojazdu<select name="doc">${D.DOCS.map((t, n) => `<option value="${n}"${n === (+c.doc || 0) ? ' selected' : ''}>${n + 1}. ${esc(t)}</option>`).join('')}</select></label></div></div>
+  ${c.id ? gal('auction', 'auction', 'Zdjęcia z aukcji') + gal('port', 'port_ph', 'Zdjęcia z portu (klient może pobrać)') + gal('appr', 'appr', 'Zdjęcia do wyceny rzeczoznawcy') + gal('docs', 'docs_f', 'Dokumenty do pobrania przez klienta') : '<p class="sub" style="margin-top:14px">Zapisz auto, a pojawią się pola na zdjęcia z aukcji, z portu i do wyceny rzeczoznawcy.</p>'}
+  <div class="cbar">${c.id ? '<button type="button" class="btn ghost sm dng" id="cdel">Usuń auto</button>' : ''}<label class="sw2"${c.id ? '' : ' hidden'}>E-mail do klienta o zmianie statusu<input type="checkbox" name="notify" checked></label><button class="btn red sm" type="submit">${c.id ? 'Zapisz zmiany' : 'Zapisz auto'}</button></div>
+  </form>`;
+  const f = box.querySelector('form');
+  const fillK = () => { const v = f.client.value, x = D.clients.find(y => y.id === v); for (const n of ['first', 'last', 'phone', 'email', 'address', 'zip', 'city']) f['k_' + n].value = x ? x[n] || '' : ''; box.querySelector('#ksend').hidden = v !== '__new'; box.querySelector('#kf').hidden = !v; };
+  f.client.onchange = () => { fillK(); dirty = true; };
+  box.querySelector('#kf').hidden = !f.client.value;
+  f.addEventListener('input', () => { dirty = true; });
+  const reopen = car => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id; render(); };
+  const save = async () => {
+    let client = f.client.value, mailR = null;
+    const kb = { first: f.k_first.value, last: f.k_last.value, phone: f.k_phone.value, email: f.k_email.value, address: f.k_address.value, zip: f.k_zip.value, city: f.k_city.value };
+    if (client === '__new') {
+      if (!kb.first.trim() || !kb.email.trim()) { f.k_first.focus(); return toast('Wpisz imię i e-mail klienta.'); }
+      const r = await api('clients', { method: 'POST', body: { ...kb, send: f.k_send.checked } }); D.clients.push(r.client); client = r.client.id; mailR = f.k_send.checked ? r : { ...r, smtp: false, mail: `Kod jednorazowy dla ${r.client.first}: ${r.code} (ważny 30 dni). Logowanie: ${location.origin}/panel-klienta/` };
+    } else if (client) {
+      const x = D.clients.find(y => y.id === client);
+      if (x && Object.keys(kb).some(n => (x[n] || '') !== kb[n])) { const r = await api('clients/' + client, { method: 'PUT', body: kb }); Object.assign(x, r.client); }
+    }
+    if (!f.make.value.trim() && !f.vin.value.trim()) { f.make.focus(); return toast('Wpisz markę albo VIN.'); }
+    const body = { client, make: f.make.value, model: f.model.value, vin: f.vin.value, buy: f.buy.value, year: f.year.value, engine: f.engine.value, miles: f.miles.value, port: f.port.value,
+      transport: +f.transport.value, container: f.container.value, carrier: f.carrier.value, tracking: f.tracking.value, auth: f.auth.value, tr: f.tr.checked, ex: f.ex.checked, doc: +f.doc.value, notify: f.notify.checked };
+    const r = c.id ? await api('cars/' + c.id, { method: 'PUT', body }) : await api('cars', { method: 'POST', body });
+    toast('Zapisano: ' + r.car.title); reopen(r.car); if (mailR) mailBox(mailR);
+  };
+  f.onsubmit = e => { e.preventDefault(); save().catch(() => {}); };
+  curSave = () => save().catch(() => {});
+  const kc = box.querySelector('#kcode'); if (kc) kc.onclick = () => ask('Wysłać klientowi nowy kod? Jeśli ma już hasło, przestanie działać.', 'Wyślij kod', async () => { const r = await api(`clients/${c.client}/code`, { method: 'POST' }); Object.assign(D.clients.find(x => x.id === c.client), r.client); mailBox(r); });
+  const del = box.querySelector('#cdel'); if (del) del.onclick = () => ask(`Usunąć auto ${c.title || ''} z panelu razem ze zdjęciami? Tego nie da się cofnąć.`, 'Usuń auto', async () => { await api('cars/' + c.id, { method: 'DELETE' }); D.cars = D.cars.filter(x => x.id !== c.id); st.openCar = null; dirty = false; render(); });
+  box.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const all = [...inp.files]; let r; for (let n = 0; n < all.length; n += 8) { const fd = new FormData(); all.slice(n, n + 8).forEach(x => fd.append('files', x)); toast(`Wgrywam ${Math.min(n + 8, all.length)} / ${all.length}…`); r = await api(`cars/${c.id}/files/${inp.dataset.up}`, { method: 'POST', body: fd }); } if (r) { toast(`Dodano ${all.length}.`); reopen(r.car); } });
+  box.querySelectorAll('[data-addl]').forEach(b => b.onclick = async () => { const v = box.querySelector(`[data-lnk="${b.dataset.addl}"]`).value; const r = await api(`cars/${c.id}/links/${b.dataset.addl}`, { method: 'POST', body: { urls: v } }); reopen(r.car); });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => ask('Usunąć ten plik?', 'Usuń', async () => { const [kind, n] = b.dataset.del.split(':'); const r = await api(`cars/${c.id}/files/${kind}/${n}`, { method: 'DELETE' }); reopen(r.car); }));
 }
 function clientsView() {
   const q = (st.cq || '').toLowerCase();
-  const list = D.clients.filter(c => !q || `${c.first} ${c.last} ${c.email} ${c.phone}`.toLowerCase().includes(q));
-  const cars = id => D.listings.filter(l => l.panel && l.panel.client === id && l.status !== 'trash');
-  const m = shell(`<div class="row"><h1>Klienci</h1><button class="btn red sm" id="add">+ Dodaj klienta</button></div>
-  <p class="sub">Klient loguje się na /panel-klienta/ e-mailem i kodem z maila, potem ustawia własne hasło (nie wygasa). Auto przypiszesz przyciskiem „Przypisz auto” albo w edycji ogłoszenia.</p>
+  const list = D.clients.filter(c => !q || `${c.first} ${c.last} ${c.email} ${c.phone} ${c.city}`.toLowerCase().includes(q));
+  const cars = id => (D.cars || []).filter(x => x.client === id);
+  const m = pshell(`<div class="row"><h1>Klienci</h1><button class="btn red sm" id="add">+ Dodaj klienta</button></div>
+  <p class="sub">Klient loguje się na /panel-klienta/ e-mailem i kodem z maila, potem ustawia własne hasło (nie wygasa). Auto dodajesz w zakładce „Auta klientów”.</p>
   <div class="flt"><input type="search" id="cq" placeholder="Szukaj klienta…" value="${esc(st.cq || '')}"></div>
-  <table class="tb"><thead><tr><th>Klient</th><th class="hm">Telefon</th><th>Auta</th><th>Konto</th><th></th></tr></thead><tbody>
-  ${list.map(c => `<tr><td><b>${esc(c.first)} ${esc(c.last)}</b><div class="sub" style="font-size:13px;margin:0">${esc(c.email)}</div></td><td class="hm">${esc(c.phone)}</td>
-  <td>${cars(c.id).map(l => `<a class="tt" href="#" data-e="${l.id}" style="display:block;font-weight:600">${esc(l.title)}</a>`).join('') || '—'}</td>
+  <table class="tb"><thead><tr><th>Klient</th><th class="hm">Telefon / adres</th><th>Auta</th><th>Konto</th><th></th></tr></thead><tbody>
+  ${list.map(c => `<tr><td><b>${esc(c.first)} ${esc(c.last)}</b><div class="sub" style="font-size:13px;margin:0">${esc(c.email)}</div></td><td class="hm">${esc(c.phone)}<div class="sub" style="font-size:13px;margin:0">${esc([c.address, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div></td>
+  <td>${cars(c.id).map(x => `<a class="tt" href="#" data-car="${x.id}" style="display:block;font-weight:600">${esc(x.title)}${x.vin ? ' · ' + esc(x.vin) : ''}</a>`).join('') || '—'}</td>
   <td>${c.active ? '<span class="badge b-publish">Aktywne</span>' : `<span class="badge b-draft">Czeka na 1. logowanie</span>`}</td>
-  <td><div class="act"><button data-as="${c.id}">Przypisz auto</button><button data-code="${c.id}">Wyślij nowy kod</button><button data-ed="${c.id}">Edytuj</button><button class="dng" data-rm="${c.id}">Usuń</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Brak klientów.</td></tr>'}</tbody></table>`);
+  <td><div class="act"><button data-code="${c.id}">Wyślij nowy kod</button><button data-ed="${c.id}">Edytuj</button><button class="dng" data-rm="${c.id}">Usuń</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Brak klientów.</td></tr>'}</tbody></table>`);
   m.querySelector('#add').onclick = () => addClient(() => clientsView());
   const ci = m.querySelector('#cq'); ci.oninput = () => { st.cq = ci.value; clientsView(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
-  m.querySelectorAll('[data-e]').forEach(b => b.onclick = e => { e.preventDefault(); st.editId = +b.dataset.e; view = 'edytor'; render(); });
-  m.querySelectorAll('[data-as]').forEach(b => b.onclick = () => assignCar(D.clients.find(x => x.id === b.dataset.as)));
+  m.querySelectorAll('[data-car]').forEach(b => b.onclick = e => { e.preventDefault(); st.openCar = +b.dataset.car; st.pq = ''; pview = 'auta'; render(); });
   m.querySelectorAll('[data-code]').forEach(b => b.onclick = () => ask('Wysłać nowy kod? Dotychczasowe hasło klienta przestanie działać.', 'Wyślij kod', async () => { const r = await api(`clients/${b.dataset.code}/code`, { method: 'POST' }); Object.assign(D.clients.find(c => c.id === r.client.id), r.client); mailBox(r); clientsView(); }));
   m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => ask('Usunąć klienta?', 'Usuń', async () => { await api('clients/' + b.dataset.rm, { method: 'DELETE' }); D.clients = D.clients.filter(c => c.id !== b.dataset.rm); clientsView(); }));
   m.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const c = D.clients.find(x => x.id === b.dataset.ed);
-    const md = modal(`<h2 class="h2" style="font-size:24px">Edytuj klienta</h2><form class="fg" id="ec" style="margin-top:16px"><label>Imię<input name="first" value="${esc(c.first)}"></label><label>Nazwisko<input name="last" value="${esc(c.last)}"></label><label>E-mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Telefon<input name="phone" value="${esc(c.phone)}"></label><div class="row" style="grid-column:1/-1"><button class="btn ghost sm" type="button" data-x>Anuluj</button><button class="btn red sm">Zapisz</button></div></form>`);
-    md.querySelector('#ec').onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('clients/' + c.id, { method: 'PUT', body: { first: f.first.value, last: f.last.value, email: f.email.value, phone: f.phone.value } }); Object.assign(c, r.client); mod.innerHTML = ''; clientsView(); }; });
+    const md = modal(`<h2 class="h2" style="font-size:24px">Edytuj klienta</h2><form class="fg" id="ec" style="margin-top:16px"><label>Imię<input name="first" value="${esc(c.first)}"></label><label>Nazwisko<input name="last" value="${esc(c.last)}"></label><label>E-mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Telefon<input name="phone" value="${esc(c.phone)}"></label><label style="grid-column:1/-1">Adres<input name="address" value="${esc(c.address)}"></label><label>Kod pocztowy<input name="zip" value="${esc(c.zip)}"></label><label>Miejscowość<input name="city" value="${esc(c.city)}"></label><div class="row" style="grid-column:1/-1"><button class="btn ghost sm" type="button" data-x>Anuluj</button><button class="btn red sm">Zapisz</button></div></form>`);
+    md.querySelector('#ec').onsubmit = async e => { e.preventDefault(); const f = e.target; const r = await api('clients/' + c.id, { method: 'PUT', body: { first: f.first.value, last: f.last.value, email: f.email.value, phone: f.phone.value, address: f.address.value, zip: f.zip.value, city: f.city.value } }); Object.assign(c, r.client); mod.innerHTML = ''; clientsView(); }; });
 }
 
 /* ---------- zapytania ---------- */

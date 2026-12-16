@@ -21,3 +21,15 @@ $$('form[data-demo]').forEach(f=>f.addEventListener('submit',async e=>{e.prevent
 // rok w stopce
 $$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
 }
+
+/* „SPRZEDANE” na zdjęciach sprzedanych aut (lista z serwera: window.SOLD) */
+(function () {
+  const S = new Set(window.SOLD || []); if (!S.size) return;
+  const mark = () => document.querySelectorAll('a[href*="/listing/"]').forEach(a => {
+    const m = (a.getAttribute('href') || '').match(/\/listing\/([^/]+)\//); if (!m || !S.has(m[1])) return;
+    const card = a.closest('.car,.ccard') || a, im = card.querySelector('.im');
+    if (!im || im.querySelector('.soldx')) return;
+    im.classList.add('is-sold'); im.insertAdjacentHTML('beforeend', '<span class="soldx sm" role="img" aria-label="Sprzedane"></span>');
+  });
+  mark(); new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
+})();

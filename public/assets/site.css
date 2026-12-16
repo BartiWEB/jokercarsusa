@@ -147,3 +147,7 @@ details.faq .ans{padding:0 22px 22px;color:var(--t)}
 .jf .jb{border-top:1px solid rgba(255,255,255,.1);padding-block:20px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;line-height:1.6}
 .jf .jd{letter-spacing:.08em}.jf .jd a{color:#fff;font-weight:800}
 .jf .jf-logo{height:52px;width:auto;max-width:none;display:block;align-self:flex-start;flex:none}
+/* sprzedane auto – pasek na zdjęciu (docelowo można podmienić na grafikę) */
+.is-sold{position:relative}
+.soldx{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;display:block;width:min(80%,620px);aspect-ratio:900/345;background:url(/assets/sprzedane.webp) center/contain no-repeat;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.soldx.sm{width:88%}

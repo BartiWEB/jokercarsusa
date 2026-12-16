@@ -23,7 +23,7 @@
 <section class="w lhead"><nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span><a href="/samochody-na-sprzedaz/<%= sale ? '' : '#auta-klientow' %>">Oferta</a></span><span><%= L.title %></span></nav>
 <div class="lgrid">
 <div>
-<div class="gw rv"><div class="gal" id="gal">
+<div class="gw rv<%= L.sold ? ' is-sold' : '' %>"><% if (L.sold) { %><span class="soldx" role="img" aria-label="Sprzedane"></span><% } %><div class="gal" id="gal">
 <% (L.gallery.length ? L.gallery : ['/assets/car1.jpg']).forEach((g, i) => { %><figure><img src="<%= g %>" alt="<%= L.title %> – zdjęcie <%= i + 1 %>"<%- i ? ' loading="lazy"' : '' %> onerror="this.closest('figure').remove()"></figure><% }) %>
 </div>
 <button class="nb" type="button" id="gp" aria-label="Poprzednie zdjęcie" style="left:14px">‹</button><button class="nb" type="button" id="gn" aria-label="Następne zdjęcie" style="right:14px">›</button><span class="cnt" id="gc"></span></div>
@@ -33,10 +33,10 @@
 <% if ((L.equipment || []).length) { %><div style="margin-top:36px" class="rv"><div class="eye">Wyposażenie</div><div class="chips" style="margin-top:14px"><% L.equipment.forEach(e => { %><span class="chip">✓ <%= e %></span><% }) %></div></div><% } %>
 </div>
 <aside class="pbox rv">
-<div class="chips"><% if (L.featured) { %><span class="chip" style="background:var(--r);border-color:var(--r);color:#fff">WYRÓŻNIONY</span><% } %><span class="chip"><%= sale ? 'Auta na sprzedaż' : 'Auta klientów' %></span></div>
+<div class="chips"><% if (L.sold) { %><span class="chip" style="background:#fff;border-color:#fff;color:var(--n)">SPRZEDANE ✓</span><% } else if (L.featured) { %><span class="chip" style="background:var(--r);border-color:var(--r);color:#fff">WYRÓŻNIONY</span><% } %><span class="chip"><%= sale ? 'Auta na sprzedaż' : 'Auta klientów' %></span></div>
 <h1 style="font-size:clamp(30px,3.4vw,40px);font-weight:900;margin-top:14px"><%= L.title %></h1>
 <div style="color:var(--t);margin-top:6px"><%= [L.year, L.miles ? fmtNum(L.miles) + ' mil' : '', L.power, L.drive].filter(Boolean).join(' · ') %></div>
-<% if (sale && L.price) { %><div style="font:900 clamp(36px,4vw,46px) Montserrat,sans-serif;letter-spacing:-.03em;margin-top:16px"><%= fmtPrice(L.price) %></div>
+<% if (L.sold) { %><div style="font:900 clamp(32px,3.6vw,42px) Montserrat,sans-serif;letter-spacing:-.03em;margin-top:16px;color:var(--r)">Sprzedane</div><div style="color:var(--m);font-size:14px">Szukasz podobnego? Sprowadzimy takie auto dla Ciebie.</div><% } else if (sale && L.price) { %><div style="font:900 clamp(36px,4vw,46px) Montserrat,sans-serif;letter-spacing:-.03em;margin-top:16px"><%= fmtPrice(L.price) %></div>
 <div style="color:var(--m);font-size:14px">cena pod dom: transport, cło, VAT, tłumaczenia, wycena do akcyzy</div>
 <% } else if (!sale) { %><div style="font:900 28px Montserrat,sans-serif;margin-top:16px">Auto sprowadzone dla klienta</div><div style="color:var(--m);font-size:14px">Chcesz podobne? Przygotujemy listę aut z aukcji w Twoim budżecie.</div><% } %>
 <% if (L.transport) { %><div style="margin-top:20px;padding:16px;border-radius:16px;background:<%= col %>14;border:1px solid <%= col %>66"><div style="font-size:13px;font-weight:700;color:<%= col %>">● <%= STATUS[L.transport] %></div>

@@ -3938,7 +3938,8 @@
   ],
   "transport": 0,
   "extra": [],
-  "panel": null
+  "panel": null,
+  "sold": true
  },
  {
   "id": 5233,
@@ -3987,7 +3988,8 @@
   ],
   "transport": 0,
   "extra": [],
-  "panel": null
+  "panel": null,
+  "sold": true
  },
  {
   "id": 5265,
@@ -6289,7 +6291,8 @@
   ],
   "transport": 0,
   "extra": [],
-  "panel": null
+  "panel": null,
+  "sold": true
  },
  {
   "id": 5970,
@@ -6332,7 +6335,8 @@
   ],
   "transport": 0,
   "extra": [],
-  "panel": null
+  "panel": null,
+  "sold": true
  },
  {
   "id": 5975,

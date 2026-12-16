@@ -8,6 +8,7 @@ const express = require('express');
 const compression = require('compression');
 const S = require('./lib/site');
 const store = require('./lib/store');
+require('./lib/migrate').run();
 const auth = require('./lib/auth');
 const mail = require('./lib/mail');
 
@@ -42,7 +43,8 @@ app.use((req, res, next) => {
   Object.assign(res.locals, {
     v: isProd ? prodVersion : assetVersion(), site: S.settings(), NAV: S.NAV, STATUS: S.STATUS, DOCS: S.DOCS,
     statusColor: S.statusColor, fmtNum: S.fmtNum, fmtPrice: S.fmtPrice, path: req.path,
-    isAdmin: !!auth.getSession(req, 'jc_admin')
+    isAdmin: !!auth.getSession(req, 'jc_admin'),
+    soldSlugs: S.published().filter(l => l.sold).map(l => l.slug)
   });
   next();
 });
@@ -86,8 +88,8 @@ function homeCars() {
   // strona główna: najpierw wyróżnione auta na sprzedaż, potem najnowsze auta klientów (max 8)
   const pub = S.published().sort(S.sortNewest);
   const pick = [...pub.filter(l => l.condition === 'sprzedaz' && l.featured), ...pub.filter(l => l.condition === 'klienci')].slice(0, 8);
-  return pick.map(l => [l.title, l.miles ? S.fmtNum(l.miles) + ' mi' : '', l.condition === 'sprzedaz' ? (S.fmtPrice(l.price) || 'Zapytaj o cenę') : 'Auto klienta',
-    l.featured ? 'WYRÓŻNIONY' : l.condition === 'sprzedaz' ? 'NA SPRZEDAŻ' : 'SPROWADZONE', l.condition === 'sprzedaz', S.cover(l), `/listing/${l.slug}/`, +l.transport || 0]);
+  return pick.map(l => [l.title, l.miles ? S.fmtNum(l.miles) + ' mi' : '', l.sold ? 'Sprzedane' : l.condition === 'sprzedaz' ? (S.fmtPrice(l.price) || 'Zapytaj o cenę') : 'Auto klienta',
+    l.sold ? 'SPRZEDANE' : l.featured ? 'WYRÓŻNIONY' : l.condition === 'sprzedaz' ? 'NA SPRZEDAŻ' : 'SPROWADZONE', l.condition === 'sprzedaz', S.cover(l), `/listing/${l.slug}/`, +l.transport || 0]);
 }
 
 function meta(req, page, extra = {}) {
@@ -107,7 +109,7 @@ app.get('/samochody-na-sprzedaz/', (req, res) => {
   const p = S.pageByPath('/samochody-na-sprzedaz/') || { title: 'Oferta samochodów', body: '' };
   const cars = S.published().sort(S.sortNewest).map(l => ({
     slug: l.slug, title: l.title, k: l.condition, type: l.type || l.category, miles: +l.miles || 0, milesTxt: S.fmtNum(l.miles), fuel: l.fuel, gearbox: l.gearbox,
-    price: l.price, priceTxt: l.condition === 'sprzedaz' ? S.fmtPrice(l.price) : '', st: +l.transport || 0, img: S.cover(l), featured: !!l.featured
+    price: l.price, priceTxt: l.sold ? 'Sprzedane' : l.condition === 'sprzedaz' ? S.fmtPrice(l.price) : '', sold: !!l.sold, st: +l.transport || 0, img: S.cover(l), featured: !!l.featured
   }));
   res.render('offer', { page: meta(req, { ...p, title: p.title + ' – JOKER CARS USA', path: '/samochody-na-sprzedaz/' }), cars });
 });
@@ -122,7 +124,7 @@ app.get('/listing/:slug/', (req, res, next) => {
   const desc = `${l.title}${l.year ? ' ' + l.year : ''}${l.miles ? ', ' + S.fmtNum(l.miles) + ' mil' : ''}` + (l.condition === 'sprzedaz' ? (l.price ? ` – na sprzedaż za ${S.fmtPrice(l.price)} pod dom.` : ' – na sprzedaż.') : ' – auto sprowadzone z USA dla klienta JOKER CARS USA.');
   const car = { '@context': 'https://schema.org', '@type': 'Car', name: l.title, brand: l.make, model: l.model, vehicleModelDate: l.year || undefined, image: l.gallery.filter(g => /^https?:/.test(g)).slice(0, 5),
     mileageFromOdometer: l.miles ? { '@type': 'QuantitativeValue', value: +l.miles, unitCode: 'SMI' } : undefined,
-    offers: l.condition === 'sprzedaz' && +l.price ? { '@type': 'Offer', price: +l.price, priceCurrency: 'PLN', availability: 'https://schema.org/InStock' } : undefined };
+    offers: l.condition === 'sprzedaz' && +l.price ? { '@type': 'Offer', price: +l.price, priceCurrency: 'PLN', availability: l.sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' } : undefined };
   if (l.status !== 'publish') res.set('X-Robots-Tag', 'noindex');
   res.render('listing', { page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: car, noindex: l.status !== 'publish' }), car: l, specs });
 });
