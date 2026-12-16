@@ -27,13 +27,25 @@ const STN = { publish: 'Opublikowano', draft: 'Szkic', trash: 'Kosz' };
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- logowanie ---------- */
+let loginFails = 0;
 function loginView() {
   who.innerHTML = '';
-  app.innerHTML = `<section class="login"><div class="bg"><img src="/assets/laweta.jpg" alt=""></div><div class="lcard"><h1>Panel admina</h1><p>Logowanie dla biura JOKER CARS USA.</p>
-  <form id="lf"><label>Hasło<input type="password" name="p" autocomplete="current-password" required autofocus></label><div class="err" id="le" role="alert"></div><button class="btn red" type="submit">Zaloguj się</button></form></div></section>`;
-  $('#lf').onsubmit = async e => { e.preventDefault(); try { await api('login', { method: 'POST', body: { password: e.target.p.value } }); await boot(); } catch (er) { $('#le').textContent = er.message === 'login' ? '' : er.message; } };
+  const tok = (location.hash.match(/^#reset=([\w-]+)/) || [])[1];
+  const card = tok ? `<h1>Nowe hasło</h1><p>Ustaw nowe hasło do panelu admina (min. 10 znaków).</p>
+  <form id="rf"><label>Nowe hasło<input type="password" name="p" autocomplete="new-password" minlength="10" required autofocus></label><label>Powtórz hasło<input type="password" name="p2" autocomplete="new-password" minlength="10" required></label><div class="err" id="le" role="alert"></div><button class="btn red" type="submit">Zapisz hasło i zaloguj</button></form>`
+    : `<h1>Panel admina</h1><p>Logowanie dla biura JOKER CARS USA.</p>
+  <form id="lf"><label>Hasło<input type="password" name="p" autocomplete="current-password" required autofocus></label><div class="err" id="le" role="alert"></div><button class="btn red" type="submit">Zaloguj się</button></form>
+  <div id="rs" class="rs${loginFails >= 5 ? ' hot' : ''}"><p id="rsm">${loginFails >= 5 ? 'Kilka nieudanych prób. Możesz dostać link do ustawienia nowego hasła na e-mail biura.' : ''}</p><button type="button" class="lnk" id="rsb">Nie pamiętasz hasła? Wyślij link na e-mail biura</button></div>`;
+  app.innerHTML = `<section class="login"><div class="bg"><img src="/assets/laweta.jpg" alt=""></div><div class="lcard">${card}</div></section>`;
+  if (tok) {
+    $('#rf').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.p.value !== f.p2.value) return $('#le').textContent = 'Hasła się różnią.';
+      try { await api('reset', { method: 'POST', body: { token: tok, password: f.p.value } }); history.replaceState(null, '', '/admin/'); toast('Hasło zmienione.'); await boot(); } catch (er) { $('#le').textContent = er.message; } };
+    return;
+  }
+  $('#lf').onsubmit = async e => { e.preventDefault(); try { await api('login', { method: 'POST', body: { password: e.target.p.value } }); loginFails = 0; await boot(); } catch (er) { if (er.message !== 'login') { loginFails++; $('#le').textContent = er.message; if (loginFails >= 5) { $('#rs').classList.add('hot'); $('#rsm').textContent = 'Kilka nieudanych prób. Możesz dostać link do ustawienia nowego hasła na e-mail biura.'; } } } };
+  $('#rsb').onclick = async () => { const b = $('#rsb'); b.disabled = true; try { const r = await api('reset-request', { method: 'POST', body: {} }); $('#rsm').textContent = `Wysłaliśmy link na ${r.to}. Jest ważny 30 minut – sprawdź też SPAM.`; $('#rs').classList.add('hot'); } catch (er) { $('#rsm').textContent = er.message; b.disabled = false; } };
 }
-async function boot() { try { D = await api('bootstrap'); } catch (e) { D = null; } render(); }
+async function boot() { if (/^#reset=/.test(location.hash)) { D = null; return render(); } try { D = await api('bootstrap'); } catch (e) { D = null; } render(); }
 
 function topbar() {
   who.innerHTML = `<div class="mode" role="group" aria-label="Część panelu"><button data-mode="panel" aria-pressed="${mode === 'panel'}">Panel klientów</button><button data-mode="www" aria-pressed="${mode === 'www'}">Strona www</button></div><div class="av" aria-hidden="true" title="Joker Cars – administrator">JC</div><button class="btn ghost sm" id="out">Wyloguj</button>`;

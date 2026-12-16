@@ -121,3 +121,7 @@ details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}
 .stsel select[data-tone=g]{border-color:rgba(34,197,94,.45);border-left-color:#22C55E;background-color:rgba(34,197,94,.07);box-shadow:0 0 0 3px rgba(34,197,94,.06)}
 .stsel select[data-tone=""]{border-color:rgba(255,255,255,.18);border-left-color:#5B6B82;background-color:transparent;box-shadow:none}
 .stsel select option{background:#0B1A30;font-weight:600}
+
+.rs{margin-top:16px;font-size:14px}.rs p{margin:0 0 6px;color:#3C4C63}.rs p:empty{display:none}
+.rs .lnk{background:none;border:0;padding:0;color:#1A3760;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.rs.hot{background:rgba(247,39,35,.08);border:1px solid rgba(247,39,35,.35);border-radius:12px;padding:12px 14px}
