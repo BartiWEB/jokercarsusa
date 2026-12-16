@@ -15,7 +15,7 @@ on:
         required: true
         default: status
         type: choice
-        options: [status, backup, switch, rollback]
+        options: [status, backup, switch, rollback, check]
 
 concurrency: deploy
 
@@ -23,13 +23,25 @@ jobs:
   ops:
     runs-on: ubuntu-latest
     steps:
+      - name: Sprawdzenie strony z zewnątrz
+        if: ${{ inputs.action == 'check' }}
+        run: |
+          for u in https://jokercarsusa.pl/health https://jokercarsusa.pl/ https://jokercarsusa.pl/samochody-na-sprzedaz/ https://jokercarsusa.pl/kontakt/ https://jokercarsusa.pl/robots.txt http://jokercarsusa.pl/ https://www.jokercarsusa.pl/ https://jokercarsusa.pl/panel-klienta/ https://jokercarsusa.pl/admin/; do
+            echo "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url} %{size_download}B' "$u") $u"; done
+          IMG=$(curl -s https://jokercarsusa.pl/samochody-na-sprzedaz/ | grep -o 'https://jokercarsusa.pl/wp-content/uploads/[^"]*' | head -1); echo "img: $IMG"
+          [ -n "$IMG" ] && curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "$IMG"
+          L=$(curl -s https://jokercarsusa.pl/samochody-na-sprzedaz/ | grep -o 'href="/listing/[^"]*' | head -1 | cut -c7-); echo "listing $L: $(curl -s -o /dev/null -w '%{http_code}' https://jokercarsusa.pl$L)"
+          curl -s https://jokercarsusa.pl/robots.txt; curl -sI https://jokercarsusa.pl/ | grep -i 'x-robots\|strict\|server'
+
       - name: Klucz SSH
+        if: ${{ inputs.action != 'check' }}
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: ${{ inputs.action }}
+        if: ${{ inputs.action != 'check' }}
         run: |
           ssh -i ~/.ssh/deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" ACTION="${{ inputs.action }}" bash -s <<'SCRIPT'
           set -euo pipefail
