@@ -62,7 +62,7 @@ function listView() {
   const cnt = s => L.filter(l => s === 'all' ? l.status !== 'trash' : l.status === s).length;
   let f = L.filter(l => st.status === 'all' ? l.status !== 'trash' : l.status === st.status);
   const q = st.q.trim().toLowerCase();
-  if (q) f = f.filter(l => [l.title, l.make, l.model, l.slug, l.panel && l.panel.vin, l.panel && nameOf(l.panel.client)].join(' ').toLowerCase().includes(q));
+  if (q) f = f.filter(l => [l.title, l.make, l.model, l.slug, l.vin, l.panel && l.panel.vin].join(' ').toLowerCase().includes(q));
   for (const [k, fld] of [['cond', 'condition'], ['cat', 'category'], ['type', 'type'], ['make', 'make'], ['model', 'model']]) if (st[k]) f = f.filter(l => l[fld] === st[k]);
   f.sort((a, b) => String(b.posted).localeCompare(String(a.posted)) || b.id - a.id);
   const per = 20, pages = Math.max(1, Math.ceil(f.length / per)); st.page = Math.min(st.page, pages);
@@ -76,7 +76,7 @@ function listView() {
   <input type="search" id="q" placeholder="Szukaj: tytuł, VIN, klient…" value="${esc(st.q)}"></div>
   <table class="tb"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Zaznacz wszystkie"></th><th class="hm">ID</th><th>Tytuł</th><th>Stan</th><th class="hm">Kategoria</th><th class="hm">Marka</th><th>Cena</th><th title="Wyróżnione">★</th><th class="hm">Data</th><th>Status</th></tr></thead>
   <tbody>${rows.map(l => `<tr><td><input type="checkbox" data-c="${l.id}"${st.sel.has(l.id) ? ' checked' : ''} aria-label="Zaznacz"></td><td class="hm">${l.id}</td>
-  <td><a class="tt" href="#" data-e="${l.id}">${esc(l.title)}</a>
+  <td><a class="tt" href="#" data-e="${l.id}">${esc(l.title)}</a>${l.vin ? `<div style="font-size:12.5px;color:var(--m);font-family:ui-monospace,monospace">VIN ${esc(l.vin)}</div>` : ''}
   <div class="act"><button data-e="${l.id}">Edytuj</button><a href="/listing/${esc(l.slug)}/" target="_blank">Zobacz</a>${l.status === 'trash' ? `<button data-st="${l.id}:publish">Przywróć</button><button class="dng" data-del="${l.id}">Usuń na stałe</button>` : `<button class="dng" data-st="${l.id}:trash">Kosz</button>`}</div></td>
   <td>${esc(COND[l.condition])}</td><td class="hm">${esc(l.category)}</td><td class="hm">${esc(l.make)}</td><td>${l.sold ? '<span class="badge b-trash" style="background:rgba(247,39,35,.15);color:#FF8A87">Sprzedane</span>' : l.price ? fmt(l.price) + ' zł' : '—'}</td>
   <td><button class="star${l.featured ? ' on' : ''}" data-star="${l.id}" aria-label="Wyróżnione">★</button></td><td class="hm">${esc(l.posted)}</td><td><span class="badge b-${l.status}">${STN[l.status]}</span></td></tr>`).join('') || '<tr><td colspan="10" class="empty">Brak ogłoszeń.</td></tr>'}</tbody></table>
@@ -109,7 +109,7 @@ function editor(id) {
   const m = shell(`<div class="row"><h1>${id === 'new' ? 'Nowe ogłoszenie' : 'Edytuj ogłoszenie'}</h1><div class="tools" style="margin:0"><button class="btn ghost sm" id="back">← Lista</button>${l.id ? `<a class="btn ghost sm" href="/listing/${esc(l.slug)}/" target="_blank">Zobacz na stronie ↗</a>` : ''}</div></div>
   <form id="ef" class="edgrid" autocomplete="off">
   <div>
-   <div class="card"><div class="fg">${inp('title', l.title, 'Tytuł *', 'text', 'required style="font-weight:800"')}${inp('slug', l.slug, 'Adres: /listing/…/', 'text', 'placeholder="tworzy się z tytułu"')}</div>
+   <div class="card"><div class="fg">${inp('title', l.title, 'Tytuł *', 'text', 'required style="font-weight:800"')}${inp('slug', l.slug, 'Adres: /listing/…/', 'text', 'placeholder="tworzy się z tytułu"')}${inp('vin', l.vin || (l.panel && l.panel.vin) || '', 'VIN', 'text', 'style="text-transform:uppercase" maxlength="17" placeholder="widoczny tylko w panelu"')}</div>
     <div class="sec-t">Dane pojazdu</div>
     <div class="fg">${sel('make', T.make || [], l.make, 'Marka')}<label>Model<select name="model">${optList(models(), l.model)}</select></label>${inp('year', l.year, 'Rok')}${inp('miles', l.miles, 'Przebieg (mile)', 'text', 'inputmode="numeric"')}
     ${inp('engine', l.engine, 'Silnik')}${inp('power', l.power, 'Moc')}${sel('cylinders', T.cylinders || [], l.cylinders, 'Cylindry')}${sel('fuel', T.fuel || [], l.fuel, 'Rodzaj paliwa')}
@@ -158,7 +158,7 @@ function editor(id) {
   const save = async () => {
     if (!f.title.value.trim()) { f.title.focus(); return toast('Wpisz tytuł.'); }
     const body = { title: f.title.value, slug: f.slug.value, status: f.status.value, condition: f.condition.value, category: f.category.value, type: f.type.value, make: f.make.value, model: f.model.value,
-      price: f.price.value, featured: f.featured.checked, sold: f.sold.checked, posted: f.posted.value, year: f.year.value, miles: f.miles.value, engine: f.engine.value, power: f.power.value, cylinders: f.cylinders.value, fuel: f.fuel.value,
+      price: f.price.value, featured: f.featured.checked, sold: f.sold.checked, vin: f.vin.value, posted: f.posted.value, year: f.year.value, miles: f.miles.value, engine: f.engine.value, power: f.power.value, cylinders: f.cylinders.value, fuel: f.fuel.value,
       gearbox: f.gearbox.value, drive: f.drive.value, color: f.color.value, doors: f.doors.value, equipment: [...f.querySelectorAll('[name=eq]:checked')].map(x => x.value),
       description: m.querySelector('#desc').innerHTML.trim(), gallery: l.gallery, transport: +f.transport.value, extra: l.extra || [] };
     const r = l.id ? await api('listings/' + l.id, { method: 'PUT', body }) : await api('listings', { method: 'POST', body });
