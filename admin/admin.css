@@ -110,3 +110,5 @@ input[type=date],input[type=time]{color-scheme:dark}
 .mc-g span{position:relative}.mc-g .mp::after{content:"";position:absolute;bottom:3px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--y)}
 .mc-l .mpk{background:var(--y);border-radius:50%;width:8px;height:8px}
 #newbox:not(:empty){margin-top:16px}
+details.pc summary .achip{margin-left:auto;font:700 12.5px Inter,sans-serif;padding:4px 10px;border-radius:999px;background:rgba(255,194,51,.14);color:var(--y);white-space:nowrap}
+details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}

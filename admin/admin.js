@@ -225,18 +225,21 @@ function pshell(inner) {
   app.querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; pview = b.dataset.pv; render(); });
   return $('#main');
 }
+const apprChip = c => { const L = c.appr || [], n = L.length, k = L.filter(f => f.by === 'klient').length; return n ? `<span class="achip${n >= 20 ? ' ok' : ''}" title="Zdjęcia do wyceny rzeczoznawcy${k ? ` (od klienta: ${k})` : ''}">📷 Rzeczoznawca ${n}/20${k ? ' · od klienta ' + k : ''}</span>` : ''; };
+let carsAt = 0;
 function carsView() {
+  if (Date.now() - carsAt > 4000) { carsAt = Date.now(); const before = JSON.stringify(D.cars); api('cars').then(r => { if (JSON.stringify(r.cars) !== before && mode === 'panel' && pview === 'auta' && !document.querySelector('details.pc[open] form')) { D.cars = r.cars; carsView(); } else D.cars = r.cars.map(c => (D.cars.find(x => x.id === c.id && document.querySelector(`details.pc[open][data-id="${c.id}"] form`)) || c)); }).catch(() => {}); }
   const q = (st.pq || '').trim().toLowerCase();
   const list = (D.cars || []).filter(c => !q || `${carName(c)} ${nameOf(c.client)} ${(D.clients.find(k => k.id === c.client) || {}).email || ''} ${(D.clients.find(k => k.id === c.client) || {}).phone || ''}`.toLowerCase().includes(q));
   const m = pshell(`<div class="row"><h1>Auta klientów</h1><button class="btn red sm" id="addcar">+ Dodaj auto</button></div>
   <p class="sub">Widzisz tylko Ty i klient, do którego auto należy. Te auta nie pokazują się na stronie www.</p>
   <div class="flt"><input type="search" id="pq" placeholder="Szukaj: wklej VIN albo wpisz imię i nazwisko klienta…" value="${esc(st.pq || '')}" autocomplete="off"></div>
   <div id="newbox"></div>
-  <div class="plist">${list.map(c => `<details class="pc" data-id="${c.id}"${st.openCar === c.id ? ' open' : ''}><summary>${esc(carName(c))}</summary><div class="pcb"></div></details>`).join('') || `<p class="sub" style="margin-top:20px">${q ? 'Nic nie znaleziono.' : 'Brak aut. Kliknij „+ Dodaj auto”.'}</p>`}</div>`);
+  <div class="plist">${list.map(c => `<details class="pc" data-id="${c.id}"${st.openCar === c.id ? ' open' : ''}><summary><span>${esc(carName(c))}</span>${apprChip(c)}</summary><div class="pcb"></div></details>`).join('') || `<p class="sub" style="margin-top:20px">${q ? 'Nic nie znaleziono.' : 'Brak aut. Kliknij „+ Dodaj auto”.'}</p>`}</div>`);
   const pi = m.querySelector('#pq'); pi.oninput = () => { st.pq = pi.value; carsView(); const n = $('#pq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   m.querySelector('#addcar').onclick = () => { const b = m.querySelector('#newbox'); b.innerHTML = `<details class="pc" open><summary>Nowe auto</summary><div class="pcb"></div></details>`; carForm(null, b.querySelector('.pcb')); b.scrollIntoView({ behavior: 'smooth' }); };
   m.querySelectorAll('details.pc[data-id]').forEach(d => {
-    const fill = () => { if (d.open && !d.querySelector('form')) carForm(D.cars.find(c => c.id === +d.dataset.id), d.querySelector('.pcb')); if (d.open) st.openCar = +d.dataset.id; else if (st.openCar === +d.dataset.id) st.openCar = null; };
+    const fill = async () => { if (d.open && !d.querySelector('form')) { const id = +d.dataset.id; try { const r = await api('cars'); D.cars = r.cars; } catch (e) {} if (d.open && !d.querySelector('form')) carForm(D.cars.find(c => c.id === id), d.querySelector('.pcb')); } if (d.open) st.openCar = +d.dataset.id; else if (st.openCar === +d.dataset.id) st.openCar = null; };
     d.addEventListener('toggle', fill); fill();
   });
   if (st.openCar) { const d = m.querySelector(`details[data-id="${st.openCar}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
