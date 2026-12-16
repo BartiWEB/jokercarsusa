@@ -438,7 +438,11 @@ function settingsView() {
   const m = shell(`<h1>Ustawienia</h1><p class="sub">Dane w nagłówku, stopce, karcie auta i mailach. Zmiana działa na całej stronie od razu.</p>
   <form class="card" id="sf"><div class="fg">${F.map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(s[k])}"></label>`).join('')}</div>
   <p class="sub" style="margin-top:14px">E-maile: ${D.smtp ? '<b style="color:var(--gr)">SMTP działa</b>' : '<b style="color:var(--y)">SMTP nieustawiony</b> – formularze zapisują się w Zapytaniach, ale maile nie wychodzą (ustaw SMTP_* w pliku .env na serwerze).'}</p>
-  <div class="row" style="margin-top:14px"><span></span><button class="btn red sm">Zapisz ustawienia</button></div></form>`);
+  <div class="row" style="margin-top:14px"><span></span><button class="btn red sm">Zapisz ustawienia</button></div></form>
+  <div class="card"><h3 style="font:800 18px Montserrat,sans-serif">Test poczty</h3><p class="sub">Wysyła testowego maila przez skrzynkę z ustawień serwera (SMTP). Sprawdź skrzynkę odbiorczą, a także folder SPAM.</p>
+  <div class="row" style="margin-top:10px;justify-content:flex-start;gap:10px;flex-wrap:wrap"><input class="inp" id="mt" type="email" placeholder="adres odbiorcy (puste = MAIL_TO)" style="flex:1 1 280px"><button class="btn ghost sm" id="mtb">Wyślij testowy e-mail</button></div><p class="sub" id="mtr" style="margin-top:10px"></p></div>`);
+  m.querySelector('#mtb').onclick = async () => { const o = m.querySelector('#mtr'); o.textContent = 'Wysyłam…'; const r = await api('mail-test', { method: 'POST', body: { to: m.querySelector('#mt').value } });
+    o.innerHTML = r.sent ? `<b style="color:var(--gr)">✓ Wysłano</b> z ${esc(r.from)} na ${esc(r.to)}. Sprawdź skrzynkę (i SPAM).` : `<b style="color:#FF8A86">✗ Nie wysłano:</b> ${esc(r.error)}`; };
   m.querySelector('#sf').onsubmit = async e => { e.preventDefault(); const b = {}; F.forEach(([k]) => b[k] = e.target[k].value); const r = await api('settings', { method: 'PUT', body: b }); D.settings = r.settings; toast('Zapisano ustawienia.'); };
 }
 
