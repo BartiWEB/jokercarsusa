@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= page.title %></title>
+<meta name="description" content="<%= page.desc || '' %>">
+<% if (page.canonical) { %><link rel="canonical" href="<%= page.canonical %>"><% } %>
+<% if (page.noindex) { %><meta name="robots" content="noindex"><% } %>
+<meta property="og:title" content="<%= page.title %>"><meta property="og:description" content="<%= page.desc || '' %>"><meta property="og:type" content="website"><% if (page.ogImage) { %><meta property="og:image" content="<%= page.ogImage %>"><% } %>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=<%= v %>">
+<% if (locals.panelCss) { %><link rel="stylesheet" href="/assets/panel.css?v=<%= v %>"><% } %>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<% if (page.jsonld) { %><script type="application/ld+json"><%- JSON.stringify(page.jsonld).replace(/</g, '\\u003c') %></script><% } %>
+<style>#ldr{position:fixed;inset:0;z-index:999;background:#fff;display:grid;place-items:center;transition:opacity .5s,visibility .5s}#ldr.out{opacity:0;visibility:hidden}#ldr img{width:min(230px,58vw);height:auto;animation:ldp 1.1s ease-in-out infinite alternate}@keyframes ldp{from{transform:scale(.94);opacity:.75}to{transform:scale(1.04);opacity:1}}@media(prefers-reduced-motion:reduce){#ldr img{animation:none}}</style>
+<%- page.head || '' %>
+</head>
+<body>
+<% if (!locals.noLoader) { %><div id="ldr" aria-hidden="true"><img src="/assets/logo-blue.png" alt=""></div><script>{try{if(sessionStorage.getItem("jl"))document.getElementById("ldr").remove();else sessionStorage.setItem("jl","1")}catch(e){}const l=document.getElementById("ldr");if(l){const h=()=>{l.classList.add("out");setTimeout(()=>l.remove(),600)};addEventListener("load",()=>setTimeout(h,350));setTimeout(h,2500)}}</script><% } %>
+<% if (locals.isAdmin && !locals.editMode && page.editable) { %><a href="?edytuj=1" style="position:fixed;left:14px;bottom:14px;z-index:60;background:#FFC233;color:#060E1C;font:800 14px Inter,sans-serif;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4)">✎ Edytuj tę stronę</a><% } %>
+<a href="#tresc" style="position:absolute;left:-9999px">Przejdź do treści</a>

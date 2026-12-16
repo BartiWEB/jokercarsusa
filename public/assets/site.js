@@ -1,0 +1,23 @@
+{
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+// menu mobilne
+$$('.burger').forEach(b=>b.addEventListener('click',()=>{const m=document.getElementById(b.dataset.menu);const o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)}));
+// pojawianie się przy scrollu
+const rvo=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rvo.unobserve(e.target)}}),{threshold:.12});
+$$('.rv').forEach(el=>rvo.observe(el));
+// liczniki
+const fmt=n=>n.toLocaleString('pl-PL');
+const cno=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cno.unobserve(e.target);const el=e.target,to=+el.dataset.count,suf=el.dataset.suf||'';const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/1600);el.textContent=fmt(Math.round(to*(1-Math.pow(1-p,3))))+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),{threshold:.4});
+$$('[data-count]').forEach(el=>cno.observe(el));
+// formularze – wysyłka na e-mail biura (/api/formularz). Pola opisuje tekst etykiety.
+const fieldName=el=>{const l=el.closest('label');let t=el.name||el.getAttribute('aria-label')||'';if(!t&&l){t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim()}return (t||el.placeholder||'Pole').replace(/\s*\*$/,'').slice(0,80)};
+$$('form[data-demo]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;
+ const btn=f.querySelector('[type=submit]');btn.disabled=true;
+ const fields=[];f.querySelectorAll('input,select,textarea').forEach(el=>{if(el.type==='submit'||el.type==='hidden')return;if(el.type==='checkbox'){fields.push([fieldName(el),el.checked?'TAK':'NIE']);return}if(el.type==='radio'&&!el.checked)return;fields.push([fieldName(el),el.value])});
+ f.querySelectorAll('[aria-pressed=true]').forEach(b=>fields.push([(b.closest('[data-label]')||{}).dataset?.label||'Wybór',b.textContent.trim()]));
+ let ok=f.querySelector('.ok');if(!ok){ok=document.createElement('div');ok.className='ok';f.append(ok)}
+ try{const r=await fetch('/api/formularz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form:f.dataset.form||document.title,page:location.pathname,fields,hp:(f.querySelector('[name=website]')||{}).value||''})});
+  if(!r.ok)throw 0;ok.textContent=f.dataset.demo}catch(_){ok.textContent='Nie udało się wysłać. Zadzwoń: +48 697 452 600.';btn.disabled=false}}));
+// rok w stopce
+$$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
+}

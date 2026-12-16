@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<% const parts = String(page.body || '').split('<!--MENU-->'); const home = page.layout === 'home'; %>
+<% if (!home) { %><%- include('partials/header', { variant: 'page' }) %><% } %>
+<main id="tresc">
+<div data-cms-body>
+<% parts.forEach((p, i) => { %><%- p %><% if (i < parts.length - 1) { %><div data-cms-keep="MENU" style="display:contents"><%- include('partials/header', { variant: 'home' }) %></div><% } }) %>
+</div>
+<%- locals.after || '' %>
+<% if (!home && page.cta !== false) { %><%- include('partials/cta') %><% } %>
+</main>
+<%- include('partials/footer') %>
+<% if (!locals.editMode && page.script) { %><script>{<%- page.script %>}</script><% } %>
+<% if (locals.editMode) { %><script>window.CMS_PAGE=<%- JSON.stringify(page.path) %>;</script><script src="/assets/cms-edit.js?v=<%= v %>"></script><% } %>
+</body>
+</html>

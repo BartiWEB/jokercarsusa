@@ -1,0 +1,169 @@
+'use strict';
+const path = require('path');
+// .env zawsze z folderu aplikacji (na hostingu katalog roboczy bywa inny)
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
+const fs = require('fs');
+const express = require('express');
+const compression = require('compression');
+const S = require('./lib/site');
+const store = require('./lib/store');
+const auth = require('./lib/auth');
+const mail = require('./lib/mail');
+
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+const isProd = process.env.NODE_ENV === 'production';
+const baseUrl = req => process.env.SITE_URL ? process.env.SITE_URL.replace(/\/+$/, '') : `${req.protocol}://${req.get('host')}`;
+
+/* ---------- konfiguracja Express ---------- */
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+if (isProd) app.set('view cache', true);
+
+app.use(compression());
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+  next();
+});
+app.use(auth.sameOrigin);
+
+// prywatne zdjęcia klientów (z portu, do rzeczoznawcy) NIE są w public/ – serwuje je panel po zalogowaniu
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0, etag: true }));
+
+// wersja plików CSS/JS w adresie (?v=...) – po zmianie przeglądarka pobiera świeże pliki
+const assetFiles = ['site.css', 'site.js', 'panel.css', 'cms-edit.js'].map(f => path.join(__dirname, 'public/assets', f));
+const assetVersion = () => Math.max(...assetFiles.map(f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } })).toString(36).replace('.', '');
+const prodVersion = assetVersion();
+
+app.use((req, res, next) => {
+  Object.assign(res.locals, {
+    v: isProd ? prodVersion : assetVersion(), site: S.settings(), NAV: S.NAV, STATUS: S.STATUS, DOCS: S.DOCS,
+    statusColor: S.statusColor, fmtNum: S.fmtNum, fmtPrice: S.fmtPrice, path: req.path,
+    isAdmin: !!auth.getSession(req, 'jc_admin')
+  });
+  next();
+});
+
+/* ---------- panel admina i panel klienta ---------- */
+app.use('/admin', require('./lib/admin'));
+app.use('/panel-klienta', require('./lib/panel'));
+
+/* ---------- formularze ze strony → e-mail do biura + zakładka Zapytania w panelu ---------- */
+const hits = new Map();
+function rateLimited(ip) {
+  const now = Date.now(), list = (hits.get(ip) || []).filter(t => now - t < 10 * 60e3);
+  list.push(now); hits.set(ip, list);
+  return list.length > 6;
+}
+setInterval(() => { const now = Date.now(); for (const [ip, l] of hits) if (!l.some(t => now - t < 10 * 60e3)) hits.delete(ip); }, 10 * 60e3).unref();
+const clip = (s, n) => String(s ?? '').trim().slice(0, n);
+
+app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => {
+  const b = req.body || {};
+  if (b.hp) return res.json({ ok: true }); // pole-pułapka na boty
+  if (rateLimited(req.ip)) return res.status(429).json({ ok: false, error: 'Zbyt wiele zapytań. Odczekaj chwilę.' });
+  const fields = (Array.isArray(b.fields) ? b.fields : []).slice(0, 40)
+    .map(f => [clip(f && f[0], 80), clip(f && f[1], 3000)]).filter(f => f[0] && f[1]);
+  if (!fields.length) return res.status(400).json({ ok: false, error: 'Pusty formularz.' });
+  const email = (fields.find(f => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1])) || [])[1] || '';
+  const lead = { id: Date.now(), at: new Date().toISOString(), form: clip(b.form, 120) || 'Formularz', page: clip(b.page, 200), fields, status: 'nowe', note: '' };
+  const leads = store.read('leads', []);
+  store.write('leads', [lead, ...leads].slice(0, 2000));
+  res.json({ ok: true });
+  mail.send({
+    to: mail.TO(), replyTo: email || undefined,
+    subject: `${lead.form} – nowe zgłoszenie ze strony`,
+    text: fields.map(f => `${f[0]}: ${f[1]}`).join('\n') + `\n\nStrona: ${baseUrl(req)}${lead.page}`,
+    html: mail.layout(lead.form, mail.table(fields), `Wysłano ze strony ${mail.esc(baseUrl(req) + lead.page)}. Wszystkie zgłoszenia: panel → Zapytania.`)
+  }, 'formularz');
+});
+
+/* ---------- strony z treścią (edytowalne w panelu) ---------- */
+function homeCars() {
+  // strona główna: najpierw wyróżnione auta na sprzedaż, potem najnowsze auta klientów (max 8)
+  const pub = S.published().sort(S.sortNewest);
+  const pick = [...pub.filter(l => l.condition === 'sprzedaz' && l.featured), ...pub.filter(l => l.condition === 'klienci')].slice(0, 8);
+  return pick.map(l => [l.title, l.miles ? S.fmtNum(l.miles) + ' mi' : '', l.condition === 'sprzedaz' ? (S.fmtPrice(l.price) || 'Zapytaj o cenę') : 'Auto klienta',
+    l.featured ? 'WYRÓŻNIONY' : l.condition === 'sprzedaz' ? 'NA SPRZEDAŻ' : 'SPROWADZONE', l.condition === 'sprzedaz', S.cover(l), `/listing/${l.slug}/`, +l.transport || 0]);
+}
+
+function meta(req, page, extra = {}) {
+  return { ...page, canonical: baseUrl(req) + (page.path || req.path), ogImage: baseUrl(req) + '/assets/car1.jpg', ...extra };
+}
+
+function jsonLdOrg(req) {
+  const s = S.settings();
+  return {
+    '@context': 'https://schema.org', '@type': 'AutoDealer', name: 'JOKER CARS USA', url: baseUrl(req), telephone: s.phone, email: s.email,
+    address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: 'Rzeszów', postalCode: (s.city.match(/\d{2}-\d{3}/) || [''])[0], addressCountry: 'PL' },
+    openingHours: 'Mo-Fr 08:30-17:30', image: baseUrl(req) + '/assets/logo.png'
+  };
+}
+
+app.get('/samochody-na-sprzedaz/', (req, res) => {
+  const p = S.pageByPath('/samochody-na-sprzedaz/') || { title: 'Oferta samochodów', body: '' };
+  const cars = S.published().sort(S.sortNewest).map(l => ({
+    slug: l.slug, title: l.title, k: l.condition, type: l.type || l.category, miles: +l.miles || 0, milesTxt: S.fmtNum(l.miles), fuel: l.fuel, gearbox: l.gearbox,
+    price: l.price, priceTxt: l.condition === 'sprzedaz' ? S.fmtPrice(l.price) : '', st: +l.transport || 0, img: S.cover(l), featured: !!l.featured
+  }));
+  res.render('offer', { page: meta(req, { ...p, title: p.title + ' – JOKER CARS USA', path: '/samochody-na-sprzedaz/' }), cars });
+});
+
+app.get('/listing/:slug/', (req, res, next) => {
+  const l = S.bySlug(req.params.slug);
+  const admin = res.locals.isAdmin;
+  if (!l || (l.status !== 'publish' && !admin)) return next();
+  const specs = [['Rok', l.year], ['Przebieg', l.miles ? `${S.fmtNum(l.miles)} mil (${S.fmtNum(Math.round(l.miles * 1.609))} km)` : ''], ['Silnik', l.engine], ['Moc', l.power],
+    ['Cylindry', l.cylinders], ['Paliwo', l.fuel], ['Skrzynia', l.gearbox], ['Napęd', l.drive], ['Nadwozie', [l.type || l.category, l.doors ? l.doors + ' drzwi' : ''].filter(Boolean).join(', ')],
+    ['Kolor', l.color], ['Marka', l.make], ['Model', l.model], ...(l.extra || [])].filter(x => x[1]);
+  const desc = `${l.title}${l.year ? ' ' + l.year : ''}${l.miles ? ', ' + S.fmtNum(l.miles) + ' mil' : ''}` + (l.condition === 'sprzedaz' ? (l.price ? ` – na sprzedaż za ${S.fmtPrice(l.price)} pod dom.` : ' – na sprzedaż.') : ' – auto sprowadzone z USA dla klienta JOKER CARS USA.');
+  const car = { '@context': 'https://schema.org', '@type': 'Car', name: l.title, brand: l.make, model: l.model, vehicleModelDate: l.year || undefined, image: l.gallery.filter(g => /^https?:/.test(g)).slice(0, 5),
+    mileageFromOdometer: l.miles ? { '@type': 'QuantitativeValue', value: +l.miles, unitCode: 'SMI' } : undefined,
+    offers: l.condition === 'sprzedaz' && +l.price ? { '@type': 'Offer', price: +l.price, priceCurrency: 'PLN', availability: 'https://schema.org/InStock' } : undefined };
+  if (l.status !== 'publish') res.set('X-Robots-Tag', 'noindex');
+  res.render('listing', { page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: car, noindex: l.status !== 'publish' }), car: l, specs });
+});
+
+app.get('*', (req, res, next) => {
+  if (req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
+  const p = S.pageByPath(req.path);
+  if (!p) {
+    if (!req.path.endsWith('/') && (S.pageByPath(req.path + '/') || /^\/(listing\/[^/]+|samochody-na-sprzedaz|panel-klienta)$/.test(req.path)))
+      return res.redirect(301, req.path + '/' + req.originalUrl.slice(req.path.length));
+    return next();
+  }
+  const editMode = res.locals.isAdmin && req.query.edytuj === '1';
+  const home = p.path === '/';
+  const page = meta(req, {
+    ...p, editable: true,
+    title: home ? p.title : `${p.title} – JOKER CARS USA`,
+    script: home ? String(p.script || '').replace('__CARS__', JSON.stringify(homeCars()).replace(/</g, '\\u003c')) : p.script,
+    jsonld: home || p.path === '/kontakt/' ? jsonLdOrg(req) : null,
+    head: p.head || ''
+  });
+  if (editMode) res.set('Cache-Control', 'no-store');
+  res.render('page', { page, editMode, noLoader: editMode });
+});
+
+/* ---------- Google ---------- */
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin/\nDisallow: /panel-klienta/\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
+app.get('/sitemap.xml', (req, res) => {
+  const b = baseUrl(req);
+  const urls = [...S.pages().map(p => p.path), '/samochody-na-sprzedaz/', ...S.published().map(l => `/listing/${l.slug}/`)];
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map(u => `<url><loc>${b}${u}</loc></url>`).join('\n')}\n</urlset>`);
+});
+app.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, time: new Date().toISOString() }));
+
+/* ---------- 404 ---------- */
+app.use((req, res) => res.status(404).render('notfound', { page: { title: 'Nie znaleziono strony – JOKER CARS USA', desc: 'Tej strony nie ma albo zmieniła adres.', noindex: true } }));
+app.use((err, req, res, next) => { console.error(err); res.status(500).send('Błąd serwera. Spróbuj ponownie za chwilę.'); });
+
+store.pruneBackups();
+app.listen(PORT, () => {
+  console.log(`JOKER CARS USA działa na http://localhost:${PORT}`);
+  console.log(process.env.ADMIN_PASSWORD ? `Panel: http://localhost:${PORT}/admin/` : 'Uwaga: brak ADMIN_PASSWORD w .env – panel /admin jest wyłączony.');
+  if (!mail.enabled()) console.log('Uwaga: brak SMTP_HOST w .env – maile tylko w logu.');
+});

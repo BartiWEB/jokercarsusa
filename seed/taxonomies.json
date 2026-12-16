@@ -1,0 +1,120 @@
+{
+ "condition": [
+  [
+   "sprzedaz",
+   "Auta na sprzedaż"
+  ],
+  [
+   "klienci",
+   "Auta klientów"
+  ]
+ ],
+ "category": [
+  "Sedan",
+  "SUV",
+  "Coupe",
+  "Cabrio",
+  "Hatchback",
+  "Pickup",
+  "Kombi",
+  "Van"
+ ],
+ "type": [
+  "Sedan",
+  "SUV",
+  "Coupe",
+  "Cabrio",
+  "Hatchback",
+  "Pickup",
+  "Kombi",
+  "Van"
+ ],
+ "make": [
+  "Audi",
+  "BMW",
+  "Chevrolet",
+  "Dodge",
+  "Ford",
+  "Jeep",
+  "Lexus",
+  "Mercedes-Benz",
+  "Porsche",
+  "Tesla",
+  "Toyota",
+  "Volkswagen"
+ ],
+ "model": [
+  "Audi|A3",
+  "Audi|S3",
+  "BMW|330i",
+  "BMW|440i",
+  "BMW|M340i",
+  "BMW|X1",
+  "Ford|Explorer",
+  "Jeep|Gladiator",
+  "Jeep|Wrangler",
+  "Mercedes-Benz|GLB"
+ ],
+ "drive": [
+  "Przedni (FWD)",
+  "Tylny (RWD)",
+  "4x4 / AWD",
+  "xDrive (AWD)",
+  "quattro (AWD)"
+ ],
+ "gearbox": [
+  "Automatyczna",
+  "Manualna"
+ ],
+ "fuel": [
+  "Benzyna",
+  "Diesel",
+  "Hybryda",
+  "Hybryda plug-in",
+  "Elektryczny"
+ ],
+ "cylinders": [
+  "3",
+  "4",
+  "6",
+  "8",
+  "10",
+  "12"
+ ],
+ "color": [
+  "Biały",
+  "Czarny",
+  "Szary",
+  "Srebrny",
+  "Niebieski",
+  "Czerwony",
+  "Zielony",
+  "Brązowy",
+  "Inny"
+ ],
+ "doors": [
+  "2",
+  "3",
+  "4",
+  "5"
+ ],
+ "equipment": [
+  "Aktywny tempomat",
+  "Apple CarPlay / Android Auto",
+  "Czujniki martwego pola",
+  "Czujniki parkowania",
+  "Dach panoramiczny",
+  "Kamera 360°",
+  "Keyless",
+  "Klimatyzacja automatyczna",
+  "Lampy Full LED",
+  "Nagłośnienie HiFi",
+  "Nawigacja",
+  "Oświetlenie ambient",
+  "Pakiet M Sport",
+  "Podgrzewana kierownica",
+  "Podgrzewane fotele",
+  "Rozpoznawanie znaków",
+  "Skórzana tapicerka"
+ ]
+}

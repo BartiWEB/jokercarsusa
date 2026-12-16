@@ -1,0 +1,14 @@
+<%- include('_top') %>
+<main class="login" id="tresc"><div class="bg"><img src="/assets/car1.jpg" alt=""></div>
+<div class="lcard"><h1>Panel klienta</h1><p>Sprawdź, na jakim etapie jest Twoje auto: transport, dokumenty i zdjęcia.</p>
+<form method="post" action="/panel-klienta/zaloguj/">
+<label>E-mail<input type="email" name="email" autocomplete="username" required value="<%= email %>"></label>
+<label>Hasło lub kod z maila<input type="password" name="haslo" autocomplete="current-password" required></label>
+<div class="err" role="alert" style="<%= locals.info ? 'color:#1C6B3D' : '' %>"><%= msg %></div>
+<button class="btn red" type="submit">Zaloguj się</button>
+</form>
+<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:#3C4C63">Nie pamiętam hasła / nie mam kodu</summary>
+<form method="post" action="/panel-klienta/przypomnij/" style="margin-top:10px"><label>E-mail podany w Joker Cars<input type="email" name="email" required autocomplete="email"></label><button class="btn ghost" type="submit" style="color:#0B1A30;border-color:#DCE2EB">Wyślij nowy kod</button></form></details>
+<div class="hint"><b>Pierwsze logowanie?</b> Joker Cars wysyła Ci e-mail z kodem jednorazowym. Po wpisaniu kodu ustawiasz własne hasło – <b>nie wygasa</b>, działa przez cały import.</div>
+</div></main>
+<%- include('_bottom') %>

@@ -1,0 +1,47 @@
+<%- include('_top') %>
+<% const STS = ['W drodze do portu w USA', 'W porcie w USA', 'W kontenerze – płynie do Polski', 'W porcie w Europie', 'Odebrane przez klienta'], SH = ['Do portu', 'Port USA', 'Płynie', 'Port EU', 'Odebrane']; %>
+<main class="pm w" id="tresc">
+<h1>Witaj, <%= kl.first %>!</h1>
+<% if (msg) { %><div class="toast" role="status" style="position:static;transform:none;margin-top:14px;display:inline-block"><%= msg %></div><% } %>
+<% if (!cars.length) { %><div class="card empty">Nie masz jeszcze auta w panelu. Gdy kupimy auto na aukcji, pojawi się tutaj.</div><% } else { const a = cars[sel], p = a.panel, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
+<p class="sub"><%= cars.length > 1 ? `Masz ${cars.length} auta w imporcie. Wybierz auto:` : 'Twoje auto w imporcie:' %></p>
+<% if (cars.length > 1) { %><div class="tabs" role="group" aria-label="Twoje auta"><% cars.forEach((c, i) => { %><a class="tabbtn" href="?auto=<%= c.id %>" aria-pressed="<%= i === sel %>"><%= c.title %><small><%= c.transport ? STS[c.transport - 1] : 'Zakup na aukcji' %></small></a><% }) %></div><% } %>
+<div class="card"><div class="row"><h2><b><%= a.title %></b></h2><% if (a.transport) { %><span class="pill2" style="background:<%= col %>22;color:<%= col %>;border:1px solid <%= col %>66">● <%= STS[st] %></span><% } %></div>
+<p class="sub" style="margin-top:14px"><%= a.transport ? `Etap transportu ${a.transport} z 5` : 'Auto kupione – czeka na odbiór z aukcji' %></p>
+<div class="trk" aria-label="Etap <%= a.transport || 0 %> z 5"><% SH.forEach((t, i) => { const on = a.transport && i <= st; %><div class="<%= on ? 'on' : '' %>"><i style="<%= on ? 'background:' + col : '' %>"></i><span><%= t %></span></div><% }) %></div>
+<div class="kv">
+<div><span>Marka</span><b><%= a.make || '—' %></b></div><div><span>Model</span><b><%= a.model || '—' %></b></div>
+<div><span>VIN</span><b><%= p.vin || '—' %></b></div><div><span>Data zakupu</span><b><%= p.buy ? p.buy.split('-').reverse().join('.') : '—' %></b></div>
+<div><span>Rocznik</span><b><%= a.year || '—' %></b></div><div><span>Silnik</span><b><%= a.engine || '—' %></b></div>
+<div><span>Przebieg</span><b><%= a.miles ? fmtNum(a.miles) + ' mil' : '—' %></b></div><div><span>Port wysyłkowy</span><b><%= p.port || '—' %></b></div>
+<div><span>Nr kontenera</span><b><%= p.container || 'jeszcze nie przydzielony' %></b></div><div><span>Przewoźnik</span><b><%= p.carrier || '—' %></b></div>
+<div><span>Śledzenie kontenera</span><b><% if (p.tracking) { %><a href="<%= p.tracking %>" target="_blank" rel="noopener">Otwórz tracking ↗</a><% } else { %>—<% } %></b></div>
+<div><span>Odprawa celna</span><b><% if (p.auth) { %><a href="<%= p.auth %>" target="_blank" rel="noopener">Upoważnienie do odprawy celnej ↗</a><% } else { %>—<% } %></b></div>
+</div>
+<div class="yn">
+<div class="<%= p.tr ? 't' : 'n' %>"><span>Tłumaczenie dokumentów</span><b class="<%= p.tr ? 't' : 'n' %>"><%= p.tr ? 'TAK' : 'NIE' %></b></div>
+<div class="<%= p.ex ? 't' : 'n' %>"><span>Wycena do akcyzy</span><b class="<%= p.ex ? 't' : 'n' %>"><%= p.ex ? 'TAK' : 'NIE' %></b></div>
+</div></div>
+<div class="card"><h3>Dokumenty pojazdu</h3><p class="sub">Aktualny status: <b style="color:#fff"><%= DOCS[p.doc || 0] %></b></p>
+<div class="docs"><% DOCS.forEach((t, i) => { const d = p.doc || 0; %><div class="<%= i < d ? 'done' : i === d ? 'cur' : '' %>"><i><%= i < d ? '✓' : i === d ? '•' : '' %></i><%= t %></div><% }) %></div>
+<% if ((p.docs_f || []).length) { %><div class="tools" style="margin-top:12px"><% p.docs_f.forEach(f => { %><a class="btn ghost sm" href="/panel-klienta/plik/<%= a.id %>/docs/<%= f.name %>" target="_blank">📄 <%= f.orig || f.name %></a><% }) %></div><% } %></div>
+<div class="card"><h3>Zdjęcia z aukcji</h3><% if (a.gallery.length) { %><div class="gal"><% a.gallery.forEach(u => { %><figure><img src="<%= u %>" alt="" loading="lazy"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia pojawią się wkrótce.</p><% } %></div>
+<div class="card"><div class="row"><h3>Zdjęcia z portu</h3><% if ((p.port_ph || []).length) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/port">Pobierz wszystkie (ZIP)</a><% } %></div>
+<% if ((p.port_ph || []).length) { %><div class="gal"><% p.port_ph.forEach(f => { %><figure><img src="/panel-klienta/plik/<%= a.id %>/port/<%= f.name %>" alt="" loading="lazy"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia z portu dodamy, gdy auto dotrze do portu.</p><% } %></div>
+<div class="card" id="rz"><div class="row"><h3>Zdjęcia do wyceny rzeczoznawcy</h3><b style="color:<%= full ? 'var(--gr)' : 'var(--y)' %>"><%= n %> / <%= MIN_FOTO %><%= full ? ' ✓' : '' %></b></div>
+<p class="sub">Wgraj minimum <%= MIN_FOTO %> zdjęć auta po odbiorze (przód, tył, boki, wnętrze, licznik, tabliczka VIN, uszkodzenia). Joker Cars przekaże je rzeczoznawcy.</p>
+<div class="meter<%= full ? ' full' : '' %>"><i style="width:<%= Math.min(100, n / MIN_FOTO * 100) %>%"></i></div>
+<form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/" enctype="multipart/form-data" id="upf">
+<label class="drop" id="drop"><input type="file" name="files" accept="image/*" multiple id="fi"><b>+ Dodaj zdjęcia</b><br><span class="sub">Kliknij lub przeciągnij pliki tutaj</span></label>
+<noscript><button class="btn red sm" type="submit" style="margin-top:10px">Wyślij zdjęcia</button></noscript></form>
+<% if (n) { %><div class="gal"><% p.appr.forEach((f, i) => { %><figure><img src="/panel-klienta/plik/<%= a.id %>/appr/<%= f.name %>" alt="Zdjęcie <%= i + 1 %>" loading="lazy"><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/"><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form></figure><% }) %></div><% } %>
+</div>
+<% } %>
+<p class="sub" style="margin-top:24px">Pytania? Zadzwoń: <a href="<%= site.phoneHref %>" style="color:#fff;font-weight:700"><%= site.phone %></a> lub napisz na <a href="<%= site.waHref %>" style="color:#fff;font-weight:700">WhatsApp</a>.</p>
+</main>
+<script>{const f=document.getElementById('upf'),fi=document.getElementById('fi'),d=document.getElementById('drop');
+if(f){fi.addEventListener('change',()=>{if(fi.files.length){d.querySelector('b').textContent='Wysyłam '+fi.files.length+' zdj.…';f.submit()}});
+d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('ov')});d.addEventListener('dragleave',()=>d.classList.remove('ov'));
+d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('ov');fi.files=e.dataTransfer.files;fi.dispatchEvent(new Event('change'))});}
+document.addEventListener('click',e=>{const i=e.target.closest('.gal img');if(!i)return;const b=document.createElement('div');b.className='lb';b.innerHTML='<img alt=""><button class="btn wh sm" type="button">Zamknij ✕</button>';b.querySelector('img').src=i.src;b.onclick=()=>b.remove();document.body.append(b)});}</script>
+<%- include('_bottom') %>

@@ -1,0 +1,28 @@
+{
+  "name": "jokercarsusa",
+  "version": "1.0.0",
+  "description": "Strona JOKER CARS USA — Node.js (Express + EJS) z panelem admina i panelem klienta",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node scripts/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BartiWEB/jokercarsusa.git"
+  },
+  "homepage": "https://github.com/BartiWEB/jokercarsusa#readme",
+  "dependencies": {
+    "compression": "^1.8.2",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^6.10.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

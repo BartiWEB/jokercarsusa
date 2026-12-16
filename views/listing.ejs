@@ -1,0 +1,69 @@
+<%- include('partials/head') %>
+<%- include('partials/header', { variant: 'page' }) %>
+<% const L = car, sale = L.condition === 'sprzedaz', col = statusColor(L.transport || 0); %>
+<style>
+.lhead{padding-block:28px 0}
+.lgrid{display:grid;gap:28px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;margin-top:22px}
+@media(max-width:980px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:24px;background:var(--n);scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal figure{flex:0 0 100%;margin:0;scroll-snap-align:start;aspect-ratio:850/550;position:relative;background:linear-gradient(160deg,#1A3760,#0B1A30)}
+.gal img{width:100%;height:100%;object-fit:cover}
+.gw{position:relative}.gw .nb{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:0;background:rgba(6,14,28,.75);color:#fff;font:800 20px Montserrat,sans-serif;cursor:pointer}
+.gw .cnt{position:absolute;right:14px;bottom:14px;background:rgba(6,14,28,.8);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.th{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px}
+.th button{flex:0 0 96px;aspect-ratio:850/550;border-radius:10px;overflow:hidden;border:2px solid transparent;padding:0;background:#13294A;cursor:pointer}
+.th button[aria-current=true]{border-color:var(--r)}.th img{width:100%;height:100%;object-fit:cover}
+.pbox{position:sticky;top:90px;background:var(--n);border:1px solid var(--ln);border-radius:24px;padding:26px}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.specs div{background:var(--n);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;min-width:0}.specs span{display:block;font-size:12.5px;color:var(--m)}.specs b{font:700 15px Montserrat,sans-serif;overflow-wrap:anywhere}
+.desc{display:grid;gap:12px;color:var(--t);margin-top:14px;font-size:16.5px}.desc b,.desc strong{color:#fff}
+</style>
+<main id="tresc">
+<section class="w lhead"><nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span><a href="/samochody-na-sprzedaz/<%= sale ? '' : '#auta-klientow' %>">Oferta</a></span><span><%= L.title %></span></nav>
+<div class="lgrid">
+<div>
+<div class="gw rv"><div class="gal" id="gal">
+<% (L.gallery.length ? L.gallery : ['/assets/car1.jpg']).forEach((g, i) => { %><figure><img src="<%= g %>" alt="<%= L.title %> – zdjęcie <%= i + 1 %>"<%- i ? ' loading="lazy"' : '' %> onerror="this.closest('figure').remove()"></figure><% }) %>
+</div>
+<button class="nb" type="button" id="gp" aria-label="Poprzednie zdjęcie" style="left:14px">‹</button><button class="nb" type="button" id="gn" aria-label="Następne zdjęcie" style="right:14px">›</button><span class="cnt" id="gc"></span></div>
+<div class="th" id="th"></div>
+<% if (specs.length) { %><div style="margin-top:36px" class="rv"><div class="eye">Dane pojazdu</div><div class="specs" style="margin-top:14px"><% specs.forEach(([a, b]) => { %><div><span><%= a %></span><b><%= b %></b></div><% }) %></div></div><% } %>
+<% if (L.description) { %><div style="margin-top:36px" class="rv"><div class="eye">Opis pojazdu</div><div class="desc"><%- L.description %></div></div><% } %>
+<% if ((L.equipment || []).length) { %><div style="margin-top:36px" class="rv"><div class="eye">Wyposażenie</div><div class="chips" style="margin-top:14px"><% L.equipment.forEach(e => { %><span class="chip">✓ <%= e %></span><% }) %></div></div><% } %>
+</div>
+<aside class="pbox rv">
+<div class="chips"><% if (L.featured) { %><span class="chip" style="background:var(--r);border-color:var(--r);color:#fff">WYRÓŻNIONY</span><% } %><span class="chip"><%= sale ? 'Auta na sprzedaż' : 'Auta klientów' %></span></div>
+<h1 style="font-size:clamp(30px,3.4vw,40px);font-weight:900;margin-top:14px"><%= L.title %></h1>
+<div style="color:var(--t);margin-top:6px"><%= [L.year, L.miles ? fmtNum(L.miles) + ' mil' : '', L.power, L.drive].filter(Boolean).join(' · ') %></div>
+<% if (sale && L.price) { %><div style="font:900 clamp(36px,4vw,46px) Montserrat,sans-serif;letter-spacing:-.03em;margin-top:16px"><%= fmtPrice(L.price) %></div>
+<div style="color:var(--m);font-size:14px">cena pod dom: transport, cło, VAT, tłumaczenia, wycena do akcyzy</div>
+<% } else if (!sale) { %><div style="font:900 28px Montserrat,sans-serif;margin-top:16px">Auto sprowadzone dla klienta</div><div style="color:var(--m);font-size:14px">Chcesz podobne? Przygotujemy listę aut z aukcji w Twoim budżecie.</div><% } %>
+<% if (L.transport) { %><div style="margin-top:20px;padding:16px;border-radius:16px;background:<%= col %>14;border:1px solid <%= col %>66"><div style="font-size:13px;font-weight:700;color:<%= col %>">● <%= STATUS[L.transport] %></div>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px"><% for (let i = 1; i <= 5; i++) { %><i style="height:6px;border-radius:3px;background:<%= i <= L.transport ? col : 'rgba(255,255,255,.12)' %>"></i><% } %></div>
+<div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--m);margin-top:6px"><span>Aukcja</span><span>Port USA</span><span>Ocean</span><span>Port EU</span><span>Rzeszów</span></div></div><% } %>
+<div style="display:grid;gap:10px;margin-top:20px"><a class="btn red shine" href="<%= site.phoneHref %>" style="width:100%">Zadzwoń: <%= site.phone.replace(/^\+48\s*/, '') %></a><a class="btn ghost" href="<%= site.waHref %>?text=<%= encodeURIComponent('Dzień dobry, pytam o: ' + L.title) %>" style="width:100%">Zapytaj na WhatsApp</a><a class="btn ghost" href="#zapytanie" style="width:100%"><%= sale ? 'Wyślij zapytanie o cenę' : 'Chcę podobne auto' %></a></div>
+<p style="color:var(--m);font-size:13px;margin-top:14px">Biuro: <%= site.city.replace(/^\d{2}-\d{3}\s*/, '') %>, <%= site.address.replace(/^ul\.\s*/, '') %></p>
+</aside></div></section>
+<section class="sec" id="zapytanie"><div class="w split" style="align-items:flex-start">
+<div class="rv"><div class="eye"><%= sale ? 'Zapytanie o cenę' : 'Podobne auto' %></div><h2 class="h2"><%= sale ? 'Interesuje Cię to auto?' : 'Chcesz takie auto?' %></h2><p class="lead">Wyślemy VIN, raport Carfax i dodatkowe zdjęcia albo przygotujemy listę podobnych aut z aukcji.</p></div>
+<form class="form rv" data-demo="Dziękujemy! Odezwiemy się w ciągu 24 h." data-form="Zapytanie: <%= L.title %>">
+<label>Imię i nazwisko *<input required autocomplete="name"></label><label>Telefon *<input type="tel" required autocomplete="tel"></label>
+<label class="full">E-mail *<input type="email" required autocomplete="email"></label>
+<label class="full">Wiadomość<textarea>Dzień dobry, <%= sale ? 'proszę o VIN i raport Carfax dla' : 'szukam auta podobnego do' %> <%= L.title %>.</textarea></label>
+<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+<label class="rodo full"><input type="checkbox" required>Zgadzam się na przetwarzanie moich danych w celu odpowiedzi na zapytanie.</label>
+<button class="btn red full" type="submit">Wyślij zapytanie</button></form></div></section>
+</main>
+<%- include('partials/footer') %>
+<script>{const g=document.getElementById('gal'),th=document.getElementById('th'),gc=document.getElementById('gc');
+const figs=()=>[...g.querySelectorAll('figure')];const cur=()=>Math.round(g.scrollLeft/g.clientWidth);
+const go=i=>{const f=figs();i=(i+f.length)%f.length;g.scrollTo({left:i*g.clientWidth,behavior:'smooth'})};
+const draw=()=>{const f=figs();th.innerHTML=f.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Zdjęcie ${i+1}" aria-current="${i===cur()}"><img src="${x.querySelector('img').getAttribute('src')}" alt="" loading="lazy"></button>`).join('');gc.textContent=(cur()+1)+' / '+f.length};
+draw();new MutationObserver(draw).observe(g,{childList:true});
+g.addEventListener('scroll',()=>{gc.textContent=(cur()+1)+' / '+figs().length;th.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===cur()))},{passive:true});
+th.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+document.getElementById('gp').addEventListener('click',()=>go(cur()-1));document.getElementById('gn').addEventListener('click',()=>go(cur()+1));
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key==='ArrowLeft')go(cur()-1);if(e.key==='ArrowRight')go(cur()+1)});}</script>
+</body>
+</html>
