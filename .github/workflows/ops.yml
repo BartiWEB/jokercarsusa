@@ -78,11 +78,11 @@ jobs:
               [ -f "$PH/wp-content/uploads/.htaccess" ] && cp -a "$PH/wp-content/uploads/.htaccess" "$OLD/uploads-htaccess.orig"
               cat "$PH/wp-content/uploads/.htaccess.jc" >> "$PH/wp-content/uploads/.htaccess"; rm -f "$PH/wp-content/uploads/.htaccess.jc"
             fi
-            # .htaccess: tylko blok Passengera (jeśli jest) + przekierowanie na https
+            # .htaccess: tylko blok Passengera (jeśli jest)
             if [ -f "$OLD/htaccess.orig" ]; then
               P=$(sed -n '/CLOUDLINUX PASSENGER CONFIGURATION BEGIN/,/CLOUDLINUX PASSENGER CONFIGURATION END/p' "$OLD/htaccess.orig")
             else P=""; fi
-            { echo "$P"; echo; echo "RewriteEngine On"; echo "RewriteCond %{HTTPS} off"; echo "RewriteCond %{HTTP:X-Forwarded-Proto} !https"; echo 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]'; } > "$PH/.htaccess"
+            echo "$P" > "$PH/.htaccess"
             echo "== po przepięciu"; ls -la "$PH"; echo "== .htaccess"; cat "$PH/.htaccess"
             [ -z "$P" ] && echo "UWAGA: brak bloku Passengera – ustaw w panelu Node.js adres aplikacji na jokercarsusa.pl i uruchom status." || true
             ;;
