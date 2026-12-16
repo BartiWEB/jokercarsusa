@@ -18,6 +18,8 @@ $$('form[data-demo]').forEach(f=>f.addEventListener('submit',async e=>{e.prevent
  let ok=f.querySelector('.ok');if(!ok){ok=document.createElement('div');ok.className='ok';f.append(ok)}
  try{const r=await fetch('/api/formularz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form:f.dataset.form||document.title,page:location.pathname,fields,hp:(f.querySelector('[name=website]')||{}).value||'',rent:f._rent||undefined})});
   if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw j.error||0}ok.textContent=f.dataset.demo;f.dispatchEvent(new Event('sent'))}catch(er){ok.textContent=typeof er==='string'?er:'Nie udało się wysłać. Zadzwoń: +48 697 452 600.';btn.disabled=false}}));
+// tryb dzienny / nocny (domyślnie nocny, wybór zapamiętany)
+$$('[data-theme-toggle]').forEach(b=>{const upd=()=>{const l=document.documentElement.classList.contains('light');b.setAttribute('aria-pressed',l);b.title=l?'Włącz tryb nocny':'Włącz tryb dzienny';b.setAttribute('aria-label',b.title)};upd();b.addEventListener('click',()=>{const l=document.documentElement.classList.toggle('light');try{localStorage.setItem('jcTheme',l?'light':'dark')}catch(e){}$$('[data-theme-toggle]').forEach(x=>x.dispatchEvent(new Event('thm')))});b.addEventListener('thm',upd)});
 // rok w stopce
 $$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
 }

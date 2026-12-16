@@ -10,6 +10,7 @@
 <meta property="og:title" content="<%= page.title %>"><meta property="og:description" content="<%= page.desc || '' %>"><meta property="og:type" content="website"><% if (page.ogImage) { %><meta property="og:image" content="<%= page.ogImage %>"><% } %>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<% if (!locals.noTheme) { %><script>try{if(localStorage.getItem("jcTheme")==="light")document.documentElement.classList.add("light")}catch(e){}</script><% } %>
 <link rel="stylesheet" href="/assets/site.css?v=<%= v %>">
 <% if (locals.panelCss) { %><link rel="stylesheet" href="/assets/panel.css?v=<%= v %>"><% } %>
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
