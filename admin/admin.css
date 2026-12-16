@@ -61,7 +61,7 @@ table.tb{width:100%;border-collapse:collapse;margin-top:16px;background:var(--n)
 .ptabs button[aria-pressed=true]{background:#fff;color:var(--n);border-color:#fff}
 .plist{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 details.pc{background:var(--n);border:1px solid var(--ln);border-radius:14px}
-details.pc[open]{border-color:rgba(247,39,35,.6);box-shadow:inset 4px 0 0 var(--r)}
+details.pc[open]{border-color:var(--r)}
 details.pc summary{cursor:pointer;list-style:none;padding:15px 18px;font:600 15px Inter,sans-serif;display:flex;justify-content:space-between;gap:12px;align-items:center}
 details.pc summary::-webkit-details-marker{display:none}
 details.pc summary:after{content:'⌄';font-size:20px;line-height:1;color:var(--m);transition:transform .2s}
