@@ -121,3 +121,4 @@ details.car>summary .vin{font:600 13px ui-monospace,Menlo,monospace;color:var(--
 .ctiles.sm{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(260px,320px);overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .ctiles.sm .ctile{flex-direction:row;scroll-snap-align:start}.ctiles.sm .ci{aspect-ratio:auto;width:96px;flex:none}
 .ctiles.sm .cb{padding:12px 14px;flex:1}.ctiles.sm .cb b{font-size:15px}.ctiles.sm .cbar,.ctiles.sm .cgo{display:none}.ctiles.sm .cst{font-size:12.5px;margin-top:2px}
+.dfile{display:inline-flex;gap:6px;flex-wrap:wrap}
