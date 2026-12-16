@@ -349,6 +349,7 @@ function miniCal(R, q) {
 }
 async function leadsView() {
   const r = await api('leads'); const L = r.leads, R = L.some(l => l.rent) ? await api('rent') : null;
+  D.leadsNew = L.filter(l => l.status === 'nowe').length; st.leadsSig = r.leads.length + ':' + (L[0] ? L[0].id : 0);
   const m = shell(`<div class="row"><h1>Zapytania</h1><button class="btn ghost sm" id="csv">Eksport CSV (Excel)</button></div><p class="sub">Wszystkie formularze ze strony: wycena, kontakt, rezerwacje lawety i busa, zapytania o auta.</p>
   <div class="list">${L.map(l => `<details class="car" data-id="${l.id}"><summary><span><b>${esc(l.form)}${l.rent && R && !l.form.includes(R.items[l.rent.item]) ? ' – ' + esc(R.items[l.rent.item]) : ''}</b><br><span class="vin">${new Date(l.at).toLocaleString('pl-PL')} · ${esc((l.fields.find(f => /imi|nazw/i.test(f[0])) || [, ''])[1])} ${esc((l.fields.find(f => /tel/i.test(f[0])) || [, ''])[1])}</span></span><span class="badge ${l.status === 'nowe' ? 'b-draft' : l.status === 'w toku' ? 'b-publish' : 'b-trash'}">${esc(l.status)}</span></summary>
   <div class="ed"><div class="lead-w"><div class="lead-f">${l.fields.map(f => `<span>${esc(f[0])}</span><b style="font-weight:600;white-space:pre-wrap">${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1]) ? `<a href="mailto:${esc(f[1])}" style="color:#8FB4FF">${esc(f[1])}</a>` : /^\+?[\d\s-]{9,}$/.test(f[1]) ? `<a href="tel:${esc(f[1].replace(/\s/g, ''))}" style="color:#8FB4FF">${esc(f[1])}</a>` : esc(f[1])}</b>`).join('')}<span>Strona</span><b style="font-weight:600">${esc(l.page)}</b></div>${l.rent && R ? miniCal(R, l.rent) : ''}</div>
@@ -448,6 +449,28 @@ function settingsView() {
     o.innerHTML = r.sent ? `<b style="color:var(--gr)">✓ Wysłano</b> z ${esc(r.from)} na ${esc(r.to)}. Sprawdź skrzynkę (i SPAM).` : `<b style="color:#FF8A86">✗ Nie wysłano:</b> ${esc(r.error)}`; };
   m.querySelector('#sf').onsubmit = async e => { e.preventDefault(); const b = {}; F.forEach(([k]) => b[k] = e.target[k].value); const r = await api('settings', { method: 'PUT', body: b }); D.settings = r.settings; toast('Zapisano ustawienia.'); };
 }
+
+/* ---------- samoodświeżanie: licznik zapytań, nowe zapytania, zmiany aut (np. zdjęcia od klienta) ---------- */
+const busy = () => dirty || document.querySelector('.modal, dialog[open]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+function setBadge(n) {
+  const b = document.querySelector('.side [data-v=zapytania]'); if (!b) return;
+  let c = b.querySelector('.cnt'); if (!n) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('span'); c.className = 'cnt'; b.appendChild(c); } c.textContent = n;
+}
+async function pulse() {
+  if (!D || document.hidden) return;
+  let r; try { r = await api('pulse'); } catch (e) { return; }
+  D.leadsNew = r.leadsNew; setBadge(r.leadsNew);
+  if (busy()) return;
+  if (mode === 'www' && view === 'zapytania' && st.leadsSig && r.leadsSig !== st.leadsSig && !document.querySelector('details.car[open]')) leadsView();
+  if (mode === 'panel' && pview === 'auta' && st.carsSig && r.carsSig !== st.carsSig) {
+    const c = await api('cars').catch(() => null); if (c && !busy()) { const y = scrollY; D.cars = c.cars; carsView(); setTimeout(() => scrollTo(0, y), 30); } }
+  st.carsSig = r.carsSig;
+}
+setInterval(pulse, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
+window.addEventListener('focus', pulse);
+window.jcPulse = pulse;
 
 boot();
 })();

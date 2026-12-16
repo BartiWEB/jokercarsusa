@@ -76,4 +76,8 @@ let x0=null;b.addEventListener('touchstart',ev=>{x0=ev.touches[0].clientX},{pass
 b.addEventListener('touchend',ev=>{if(x0==null)return;const d=ev.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>40){show(k+(d<0?1:-1));ev.preventDefault()}});
 if(L.length<2)b.querySelectorAll('.lbn,.lbc').forEach(x=>x.hidden=true);
 addEventListener('keydown',key);show(k);document.body.append(b)});}</script>
+<script>{let sig=null;const busy=()=>{const fi=document.getElementById('fi');return (fi&&fi.files&&fi.files.length)||document.querySelector('.lb')||document.body.classList.contains('uploading')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName)};
+const tick=async()=>{if(document.hidden)return;try{const r=await fetch('/panel-klienta/stan/',{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(sig&&j.sig!==sig&&!busy()){sessionStorage.setItem('jcY',scrollY);location.reload();return}sig=j.sig}catch(e){}};
+const y=sessionStorage.getItem('jcY');if(y){sessionStorage.removeItem('jcY');addEventListener('load',()=>scrollTo(0,+y))}
+tick();setInterval(tick,30000);document.addEventListener('visibilitychange',tick);}</script>
 <%- include('_bottom') %>
