@@ -77,3 +77,8 @@ Nowy eksport (WP → Narzędzia → Eksport → Ogłoszenia) można wgrywać pon
 4. Panel działa tylko przez HTTPS (ciasteczko Secure w trybie produkcyjnym).
 
 **Kopia zapasowa:** folder `data/` (treści, auta, klienci, zapytania, prywatne zdjęcia) i `public/uploads/`. Przy wgrywaniu nowej wersji kodu **nie nadpisuj** tych folderów.
+
+### Automatyczne wdrożenie (GitHub Actions)
+
+`.github/workflows/deploy.yml` po każdym pushu do `main` wgrywa kod przez rsync/SSH, robi `npm install --omit=dev` w środowisku nodevenv i restartuje aplikację. Pomija `.env`, `data/`, `public/uploads/`, `node_modules`.
+Wymaga sekretów `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, `APP_DIR` oraz zmiennych `DEPLOY_ENABLED=true` i `SITE_URL` (Settings → Secrets and variables → Actions). Ręcznie: Actions → Deploy → Run workflow.
