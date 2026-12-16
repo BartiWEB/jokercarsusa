@@ -450,15 +450,22 @@ function pagesView() {
 function settingsView() {
   const s = D.settings;
   const F = [['phone', 'Telefon (nagłówek, stopka, przyciski)'], ['email', 'E-mail w stopce'], ['whatsapp', 'WhatsApp (numer, np. 48697452600)'], ['address', 'Adres'], ['city', 'Kod i miasto'], ['hours', 'Godziny otwarcia'], ['hoursNote', 'Dopisek do godzin'],
-    ['facebook', 'Facebook (link)'], ['instagram', 'Instagram (link)'], ['rentPhone', 'Telefon Joker Rent'], ['rating', 'Ocena Google (na razie ręcznie)'], ['footerAbout', 'Tekst w stopce pod logo']];
+    ['facebook', 'Facebook (link)'], ['instagram', 'Instagram (link)'], ['rentPhone', 'Telefon Joker Rent'], ['rating', 'Ocena Google (zapas, gdy brak klucza Google)'], ['footerAbout', 'Tekst w stopce pod logo']];
   const m = shell(`<h1>Ustawienia</h1><p class="sub">Dane w nagłówku, stopce, karcie auta i mailach. Zmiana działa na całej stronie od razu.</p>
   <form class="card" id="sf"><div class="fg">${F.map(([k, l]) => `<label>${l}<input name="${k}" value="${esc(s[k])}"></label>`).join('')}</div>
   <p class="sub" style="margin-top:14px">E-maile: ${D.smtp ? '<b style="color:var(--gr)">SMTP działa</b>' : '<b style="color:var(--y)">SMTP nieustawiony</b> – formularze zapisują się w Zapytaniach, ale maile nie wychodzą (ustaw SMTP_* w pliku .env na serwerze).'}</p>
   <div class="row" style="margin-top:14px"><span></span><button class="btn red sm">Zapisz ustawienia</button></div></form>
+  <div class="card" id="gcard"><h3 style="font:800 18px Montserrat,sans-serif">Ocena i opinie Google</h3><p class="sub" id="gst">Sprawdzam…</p><div class="row" style="margin-top:10px;justify-content:flex-start"><button type="button" class="btn ghost sm" id="grf">Odśwież teraz z Google</button></div></div>
   <div class="card"><h3 style="font:800 18px Montserrat,sans-serif">Test poczty</h3><p class="sub">Wysyła testowego maila przez skrzynkę z ustawień serwera (SMTP). Sprawdź skrzynkę odbiorczą, a także folder SPAM.</p>
   <div class="row" style="margin-top:10px;justify-content:flex-start;gap:10px;flex-wrap:wrap"><input class="inp" id="mt" type="email" placeholder="adres odbiorcy (puste = MAIL_TO)" style="flex:1 1 280px"><button class="btn ghost sm" id="mtb">Wyślij testowy e-mail</button></div><p class="sub" id="mtr" style="margin-top:10px"></p></div>`);
   m.querySelector('#mtb').onclick = async () => { const o = m.querySelector('#mtr'); o.textContent = 'Wysyłam…'; const r = await api('mail-test', { method: 'POST', body: { to: m.querySelector('#mt').value } });
     o.innerHTML = r.sent ? `<b style="color:var(--gr)">✓ Wysłano</b> z ${esc(r.from)} na ${esc(r.to)}. Sprawdź skrzynkę (i SPAM).` : `<b style="color:#FF8A86">✗ Nie wysłano:</b> ${esc(r.error)}`; };
+  const gShow = g => { const t = g.at ? new Date(g.at).toLocaleString('pl-PL') : '—';
+    m.querySelector('#gst').innerHTML = !g.key ? 'Brak klucza: dodaj zmienną <b>GOOGLE_PLACES_KEY</b> w aplikacji Node.js. Do tego czasu strona pokazuje ocenę z pola wyżej i stałe opinie.'
+      : g.error && !g.rating ? `<b style="color:var(--r)">Błąd Google:</b> ${esc(g.error)}`
+      : `<b style="color:var(--gr)">✓ Połączone</b>${g.name ? ' – ' + esc(g.name) : ''}: ocena <b>${String(g.rating).replace('.', ',')}</b> (${g.count} opinii), zapisanych opinii na stronie: ${g.reviews}. Ostatnie pobranie: ${t}.${g.error ? ` <span style="color:var(--r)">Ostatni błąd: ${esc(g.error)}</span>` : ''}`; };
+  api('google').then(gShow).catch(() => {});
+  m.querySelector('#grf').onclick = async () => { m.querySelector('#gst').textContent = 'Pobieram…'; try { gShow(await api('google-refresh', { method: 'POST', body: {} })); } catch (e) { m.querySelector('#gst').textContent = e.message; } };
   m.querySelector('#sf').onsubmit = async e => { e.preventDefault(); const b = {}; F.forEach(([k]) => b[k] = e.target[k].value); const r = await api('settings', { method: 'PUT', body: b }); D.settings = r.settings; toast('Zapisano ustawienia.'); };
 }
 

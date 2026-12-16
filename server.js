@@ -38,7 +38,7 @@ app.use(auth.sameOrigin);
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0, etag: true }));
 
 // wersja plików CSS/JS w adresie (?v=...) – po zmianie przeglądarka pobiera świeże pliki
-const assetFiles = ['site.css', 'site.js', 'panel.css', 'cms-edit.js', 'rent.js'].map(f => path.join(__dirname, 'public/assets', f));
+const assetFiles = ['site.css', 'site.js', 'panel.css', 'cms-edit.js', 'rent.js', 'google.js'].map(f => path.join(__dirname, 'public/assets', f));
 const assetVersion = () => Math.max(...assetFiles.map(f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } })).toString(36).replace('.', '');
 const prodVersion = assetVersion();
 
@@ -68,6 +68,10 @@ const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 const RENT = require('./lib/rent');
 
 // kalendarz wypożyczalni: zajęte terminy (bez danych osobowych)
+// ocena i opinie Google (pobierane przez serwer co 12 h, patrz lib/google.js)
+const GOOGLE = require('./lib/google');
+app.get('/api/opinie', (req, res) => { res.set('Cache-Control', 'public, max-age=600'); res.json(GOOGLE.get() || { rating: null }); });
+setTimeout(() => GOOGLE.get(), 5000).unref();
 app.get('/api/terminy', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(RENT.publicBusy()); });
 
 app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => {
