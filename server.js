@@ -26,7 +26,10 @@ if (isProd) app.set('view cache', true);
 
 app.use(compression());
 app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'Cross-Origin-Opener-Policy': 'same-origin' });
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+  if (noIndexHost(req)) res.set('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 app.use(auth.sameOrigin);
@@ -113,9 +116,23 @@ function homeCars() {
 }
 
 function meta(req, page, extra = {}) {
-  return { ...page, canonical: baseUrl(req) + (page.path || req.path), ogImage: baseUrl(req) + '/assets/car1.jpg', ...extra };
+  return { ...page, canonical: baseUrl(req) + (page.path || req.path), ogImage: page.ogImage || baseUrl(req) + '/assets/car1.jpg', ...extra };
 }
 
+const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+function faqLd(body) {
+  // pytania FAQ z treści strony (details/summary) → FAQPage dla Google i asystentów AI
+  const qa = [];
+  String(body || '').replace(/<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g, (m, q, a) => {
+    q = strip(String(q).replace(/<span class="cat">[\s\S]*?<\/span>/, '')); a = strip(a);
+    if (q && a) qa.push({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } });
+  });
+  return qa.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qa } : null;
+}
+function crumbsLd(req, items) {
+  return { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Strona główna', '/'], ...items].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: baseUrl(req) + u })) };
+}
+const noIndexHost = req => process.env.NOINDEX === '1' || /^nowa\./i.test(req.hostname || '');
 function jsonLdOrg(req) {
   const s = S.settings();
   return {
@@ -146,7 +163,7 @@ app.get('/listing/:slug/', (req, res, next) => {
     mileageFromOdometer: l.miles ? { '@type': 'QuantitativeValue', value: +l.miles, unitCode: 'SMI' } : undefined,
     offers: l.condition === 'sprzedaz' && +l.price ? { '@type': 'Offer', price: +l.price, priceCurrency: 'PLN', availability: l.sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' } : undefined };
   if (l.status !== 'publish') res.set('X-Robots-Tag', 'noindex');
-  res.render('listing', { page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: car, noindex: l.status !== 'publish' }), car: l, specs });
+  const img = S.cover(l); res.render('listing', { page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: [car, crumbsLd(req, [['Oferta', '/samochody-na-sprzedaz/'], [l.title, `/listing/${l.slug}/`]])], ogImage: /^https?:/.test(img) ? img : img ? baseUrl(req) + img : undefined, noindex: l.status !== 'publish' }), car: l, specs });
 });
 
 app.get('*', (req, res, next) => {
@@ -163,7 +180,7 @@ app.get('*', (req, res, next) => {
     ...p, editable: true,
     title: home ? p.title : `${p.title} – JOKER CARS USA`,
     script: home ? String(p.script || '').replace('__CARS__', JSON.stringify(homeCars()).replace(/</g, '\\u003c')).replace('__TYPES__', JSON.stringify(bodyTypes()).replace(/</g, '\\u003c')) : p.script,
-    jsonld: home || p.path === '/kontakt/' ? jsonLdOrg(req) : null,
+    jsonld: [home || p.path === '/kontakt/' ? jsonLdOrg(req) : null, home ? null : crumbsLd(req, [...(p.path.startsWith('/import-z-usa/') && p.path !== '/import-z-usa/' ? [['Import z USA', '/import-z-usa/']] : []), [p.title, p.path]]), faqLd(p.body)].filter(Boolean),
     head: p.head || ''
   });
   if (editMode) res.set('Cache-Control', 'no-store');
@@ -171,11 +188,19 @@ app.get('*', (req, res, next) => {
 });
 
 /* ---------- Google ---------- */
-app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin/\nDisallow: /panel-klienta/\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(noIndexHost(req)
+  ? 'User-agent: *\nDisallow: /\n' // wersja testowa (nowa.…) – nie indeksujemy, żeby nie dublować obecnej strony
+  : `User-agent: *\nDisallow: /admin/\nDisallow: /panel-klienta/\nDisallow: /api/\nAllow: /\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`));
+// llms.txt – skrót dla asystentów AI (ChatGPT, Perplexity, Gemini)
+app.get('/llms.txt', (req, res) => {
+  const b = baseUrl(req), s = S.settings();
+  res.type('text/plain; charset=utf-8').send(`# JOKER CARS USA\n\n> Import samochodów z USA i Kanady (aukcje Copart, IAAI, Manheim) do Polski – licytacja, transport, odprawa celna, akcyza, tłumaczenia i rejestracja. Siedziba: ${s.address}, ${s.city}. Wypożyczalnia lawet i busa 9-osobowego w Rzeszowie.\n\nKontakt: ${s.phone}, ${s.email}. Godziny: ${s.hours || 'Pn–Pt 08:30–17:30'}.\n\n## Najważniejsze strony\n${S.pages().filter(p => p.path !== '/polityka-prywatnosci/').map(p => `- [${p.title}](${b}${p.path}): ${p.desc || ''}`).join('\n')}\n- [Oferta aut](${b}/samochody-na-sprzedaz/): auta na sprzedaż i auta sprowadzone dla klientów\n`);
+});
 app.get('/sitemap.xml', (req, res) => {
   const b = baseUrl(req);
-  const urls = [...S.pages().map(p => p.path), '/samochody-na-sprzedaz/', ...S.published().map(l => `/listing/${l.slug}/`)];
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map(u => `<url><loc>${b}${u}</loc></url>`).join('\n')}\n</urlset>`);
+  const lm = {}; S.published().forEach(l => { if (l.posted) lm[`/listing/${l.slug}/`] = String(l.posted).slice(0, 10); });
+  const urls = [...S.pages().filter(p => !p.noindex).map(p => p.path), '/samochody-na-sprzedaz/', ...S.published().map(l => `/listing/${l.slug}/`)];
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map(u => `<url><loc>${b}${u}</loc>${lm[u] ? `<lastmod>${lm[u]}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`);
 });
 app.get('/health', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, time: new Date().toISOString() }));
 
