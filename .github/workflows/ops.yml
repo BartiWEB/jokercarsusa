@@ -47,7 +47,7 @@ jobs:
             ;;
           backup)
             mkdir -p "$BK"; D=$(date +%Y%m%d-%H%M)
-            tar --exclude='./nowa' -czf "$BK/wp-files-$D.tar.gz" -C "$PH" .
+            tar --exclude='./nowa' --exclude='./wp-content/updraft' --exclude='./wp-content/uploads' --exclude='./wp-content/cache' -czf "$BK/wp-files-$D.tar.gz" -C "$PH" .
             CFG="$PH/wp-config.php"
             if [ -f "$CFG" ]; then
               DB=$(sed -n "s/.*define( *['\"]DB_NAME['\"] *, *['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG" | head -1)
