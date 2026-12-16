@@ -1,0 +1,99 @@
+# Operacje na serwerze przy przepięciu jokercarsusa.pl z WordPressa na aplikację Node.
+# Uruchamiane ręcznie (Actions → Ops → Run workflow). Korzysta z tych samych sekretów co Deploy.
+#   status   – co jest w public_html domeny, .htaccess, wolne miejsce, kopie
+#   backup   – kopia plików WP (tar.gz) + zrzut bazy WP (z wp-config.php) do ~/backup-wp/
+#   switch   – przenosi pliki WP do ~/wp-old/ (zostają: nowa/, wp-content/uploads/, .well-known/, cgi-bin/),
+#              .htaccess zostawia tylko z blokiem Passengera (CloudLinux) – wymaga wcześniejszego backup
+#   rollback – przywraca pliki WP i oryginalny .htaccess z ~/wp-old/
+name: Ops
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'status / backup / switch / rollback'
+        required: true
+        default: status
+        type: choice
+        options: [status, backup, switch, rollback]
+
+concurrency: deploy
+
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Klucz SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: ${{ inputs.action }}
+        run: |
+          ssh -i ~/.ssh/deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" ACTION="${{ inputs.action }}" bash -s <<'SCRIPT'
+          set -euo pipefail
+          PH="$HOME/domains/jokercarsusa.pl/public_html"
+          BK="$HOME/backup-wp"; OLD="$HOME/wp-old"
+          KEEP=" nowa wp-content .well-known cgi-bin .htaccess "
+          cd "$PH"
+          case "$ACTION" in
+          status)
+            echo "== public_html"; ls -la "$PH" | head -60
+            echo "== wp-content"; ls -la "$PH/wp-content" 2>/dev/null | head -30 || true
+            echo "== .htaccess"; cat "$PH/.htaccess" 2>/dev/null || echo "(brak)"
+            echo "== kopie"; ls -la "$BK" 2>/dev/null || echo "(brak)"; ls -la "$OLD" 2>/dev/null | head -40 || echo "(brak wp-old)"
+            echo "== miejsce"; du -sh "$PH" 2>/dev/null || true; du -sh "$PH/wp-content/uploads" 2>/dev/null || true; quota -s 2>/dev/null || df -h "$HOME" | tail -1
+            ;;
+          backup)
+            mkdir -p "$BK"; D=$(date +%Y%m%d-%H%M)
+            tar --exclude='./nowa' -czf "$BK/wp-files-$D.tar.gz" -C "$PH" .
+            CFG="$PH/wp-config.php"
+            if [ -f "$CFG" ]; then
+              DB=$(sed -n "s/.*define( *['\"]DB_NAME['\"] *, *['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG" | head -1)
+              DU=$(sed -n "s/.*define( *['\"]DB_USER['\"] *, *['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG" | head -1)
+              DP=$(sed -n "s/.*define( *['\"]DB_PASSWORD['\"] *, *['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG" | head -1)
+              DH=$(sed -n "s/.*define( *['\"]DB_HOST['\"] *, *['\"]\([^'\"]*\)['\"].*/\1/p" "$CFG" | head -1)
+              MYSQL_PWD="$DP" mysqldump -h "${DH:-localhost}" -u "$DU" --single-transaction --no-tablespaces "$DB" | gzip > "$BK/wp-db-$D.sql.gz"
+            fi
+            ls -la "$BK"
+            ;;
+          switch)
+            ls "$BK"/wp-files-*.tar.gz >/dev/null 2>&1 || { echo "Najpierw backup!"; exit 1; }
+            [ -d "$OLD" ] && { echo "~/wp-old już istnieje – przepięcie było robione. Użyj rollback albo przenieś katalog."; exit 1; }
+            mkdir -p "$OLD/public_html" "$OLD/wp-content"
+            cp -a "$PH/.htaccess" "$OLD/htaccess.orig" 2>/dev/null || true
+            for f in "$PH"/* "$PH"/.[!.]*; do
+              [ -e "$f" ] || continue; n=$(basename "$f")
+              case "$KEEP" in *" $n "*) continue;; esac
+              mv "$f" "$OLD/public_html/"
+            done
+            if [ -d "$PH/wp-content" ]; then
+              for f in "$PH/wp-content"/* "$PH/wp-content"/.[!.]*; do
+                [ -e "$f" ] || continue; [ "$(basename "$f")" = uploads ] && continue
+                mv "$f" "$OLD/wp-content/"
+              done
+              # w uploads nie wykonujemy PHP
+              printf '<FilesMatch "\\.(php|phtml|phar)$">\n  Require all denied\n</FilesMatch>\n' > "$PH/wp-content/uploads/.htaccess.jc"
+              [ -f "$PH/wp-content/uploads/.htaccess" ] && cp -a "$PH/wp-content/uploads/.htaccess" "$OLD/uploads-htaccess.orig"
+              cat "$PH/wp-content/uploads/.htaccess.jc" >> "$PH/wp-content/uploads/.htaccess"; rm -f "$PH/wp-content/uploads/.htaccess.jc"
+            fi
+            # .htaccess: tylko blok Passengera (jeśli jest) + przekierowanie na https
+            if [ -f "$OLD/htaccess.orig" ]; then
+              P=$(sed -n '/CLOUDLINUX PASSENGER CONFIGURATION BEGIN/,/CLOUDLINUX PASSENGER CONFIGURATION END/p' "$OLD/htaccess.orig")
+            else P=""; fi
+            { echo "$P"; echo; echo "RewriteEngine On"; echo "RewriteCond %{HTTPS} off"; echo "RewriteCond %{HTTP:X-Forwarded-Proto} !https"; echo 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]'; } > "$PH/.htaccess"
+            echo "== po przepięciu"; ls -la "$PH"; echo "== .htaccess"; cat "$PH/.htaccess"
+            [ -z "$P" ] && echo "UWAGA: brak bloku Passengera – ustaw w panelu Node.js adres aplikacji na jokercarsusa.pl i uruchom status." || true
+            ;;
+          rollback)
+            [ -d "$OLD/public_html" ] || { echo "Brak ~/wp-old – nie ma czego przywracać."; exit 1; }
+            for f in "$OLD/public_html"/* "$OLD/public_html"/.[!.]*; do [ -e "$f" ] && mv "$f" "$PH/"; done
+            for f in "$OLD/wp-content"/* "$OLD/wp-content"/.[!.]*; do [ -e "$f" ] && mv "$f" "$PH/wp-content/"; done
+            [ -f "$OLD/htaccess.orig" ] && cp -a "$OLD/htaccess.orig" "$PH/.htaccess"
+            if [ -f "$OLD/uploads-htaccess.orig" ]; then cp -a "$OLD/uploads-htaccess.orig" "$PH/wp-content/uploads/.htaccess"; else rm -f "$PH/wp-content/uploads/.htaccess"; fi
+            mv "$OLD" "$OLD-rolledback-$(date +%Y%m%d-%H%M)"
+            echo "Przywrócono WP. Ustaw w panelu Node.js adres aplikacji z powrotem na nowa.jokercarsusa.pl."; ls -la "$PH"
+            ;;
+          esac
+          SCRIPT
