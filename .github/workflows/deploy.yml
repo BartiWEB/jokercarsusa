@@ -1,0 +1,55 @@
+# Wdrożenie na cyber_Folks po każdym pushu do main.
+# Sekrety (Settings → Secrets and variables → Actions), wpisuje je właściciel repo:
+#   SSH_HOST  np. s44.cyber-folks.pl     SSH_PORT  np. 222
+#   SSH_USER  login konta DirectAdmin    SSH_KEY   klucz prywatny (deploy)
+#   APP_DIR   katalog aplikacji względem $HOME, np. domains/nowa.jokercarsusa.pl/app
+# Nie nadpisuje: .env, data/, public/uploads/, node_modules (na CloudLinux to link do nodevenv).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Klucz SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Wgranie kodu (rsync)
+        run: |
+          rsync -rlptz --delete \
+            --exclude '.git/' --exclude '.github/' --exclude 'node_modules' \
+            --exclude '.env' --exclude 'data/' --exclude 'public/uploads/' --exclude 'tmp/' \
+            -e "ssh -i ~/.ssh/deploy -p ${{ secrets.SSH_PORT }}" \
+            ./ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.APP_DIR }}/"
+
+      - name: npm install + restart
+        run: |
+          ssh -i ~/.ssh/deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" bash -s <<SCRIPT
+          set -e
+          APP="\$HOME/${{ secrets.APP_DIR }}"
+          VENV=\$(ls -d \$HOME/nodevenv/${{ secrets.APP_DIR }}/*/bin 2>/dev/null | sort -V | tail -1)
+          if [ -n "\$VENV" ]; then source "\$VENV/activate"; fi
+          cd "\$APP"
+          npm install --omit=dev --no-audit --no-fund
+          mkdir -p tmp public/uploads && touch tmp/restart.txt
+          command -v cloudlinux-selector >/dev/null && cloudlinux-selector restart --json --interpreter nodejs --app-root "${{ secrets.APP_DIR }}" || true
+          echo "OK: \$(date)"
+          SCRIPT
+
+      - name: Sprawdzenie /health
+        if: ${{ vars.SITE_URL != '' }}
+        run: |
+          sleep 5
+          curl -fsS "${{ vars.SITE_URL }}/health"
