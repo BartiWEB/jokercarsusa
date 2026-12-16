@@ -17,7 +17,7 @@
 .lcard p{color:#5B6B82;margin-top:8px}
 .lcard form{display:grid;gap:12px;margin-top:20px}
 .lcard label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#3C4C63}
-.lcard input{height:52px;border:1.5px solid #DCE2EB;border-radius:12px;padding:0 14px;font:500 16px Inter,sans-serif;color:var(--n);width:100%}
+.lcard input{height:52px;border:1.5px solid #DCE2EB;border-radius:12px;padding:0 14px;font:500 16px Inter,sans-serif;color:var(--n);background:#fff;width:100%}
 .lcard .err{color:#C8191A;font-weight:700;font-size:14px;min-height:20px}
 .lcard .hint{margin-top:18px;padding:14px;border-radius:14px;background:#F3F6FA;font-size:13.5px;color:#3C4C63}
 .lcard .hint b{color:var(--n)}
