@@ -52,10 +52,10 @@
   function sync() {
     odI.value = pl(S); doI.value = pl(E);
     const sH = S ? startHours(S) : [];
-    odS.innerHTML = S ? sH.map(h => `<option value="${h}"${h === sh ? ' selected' : ''}>${pad(h)}:00</option>`).join('') : '<option value="">–</option>';
+    odS.innerHTML = S ? sH.map(h => `<option value="${pad(h)}:00"${h === sh ? ' selected' : ''}>${pad(h)}:00</option>`).join('') : '<option value="">–</option>';
     const eH = S && E && sh != null ? endHours(E, S, sh) : [];
     if (eh != null && !eH.includes(eh)) eh = eH.length ? eH[eH.length - 1] : null;
-    doS.innerHTML = eH.length ? eH.map(h => `<option value="${h}"${h === eh ? ' selected' : ''}>${pad(h)}:00</option>`).join('') : '<option value="">–</option>';
+    doS.innerHTML = eH.length ? eH.map(h => `<option value="${pad(h)}:00"${h === eh ? ' selected' : ''}>${pad(h)}:00</option>`).join('') : '<option value="">–</option>';
     form._rent = S && E && sh != null && eh != null ? { item: item(), from: T(S, sh), to: T(E, eh) } : null;
   }
 
@@ -82,8 +82,8 @@
     if (b.dataset.m) { cur.setMonth(cur.getMonth() + +b.dataset.m); draw(); }
     else if (b.dataset.d) { if (S && E && S !== E) { S = E = ''; } pick(b.dataset.d); }
   });
-  odS.onchange = () => { sh = +odS.value; msg = ''; const es = E ? endHours(E, S, sh) : []; if (E && !es.length) { E = S; } draw(); };
-  doS.onchange = () => { eh = +doS.value; sync(); };
+  odS.onchange = () => { sh = parseInt(odS.value, 10); msg = ''; const es = E ? endHours(E, S, sh) : []; if (E && !es.length) { E = S; } draw(); };
+  doS.onchange = () => { eh = parseInt(doS.value, 10); sync(); };
   sel.addEventListener('change', () => { S = E = ''; sh = eh = null; msg = ''; draw(); });
   form._check = () => { if (form._rent) return true; msg = 'Wybierz w kalendarzu dzień i godzinę odbioru oraz zwrotu.'; draw(); wrap.scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; };
   form.addEventListener('sent', () => load());

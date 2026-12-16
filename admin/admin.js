@@ -326,11 +326,26 @@ function clientsView() {
 }
 
 /* ---------- zapytania ---------- */
+function miniCal(R, q) {
+  const B = R.blocks.filter(b => b.item === q.item), d0 = q.from.slice(0, 10), d1 = q.to.endsWith('T00:00') ? addDay(q.to.slice(0, 10), -1) : q.to.slice(0, 10);
+  const clash = B.filter(b => q.from < b.to && q.to > b.from), months = [];
+  for (let m = new Date(d0.slice(0, 7) + '-01T12:00'); ymd(m).slice(0, 7) <= d1.slice(0, 7) && months.length < 3; m.setMonth(m.getMonth() + 1)) months.push(new Date(m));
+  const hrs = Math.round((new Date(q.to) - new Date(q.from)) / 36e5), dl = hrs >= 24 ? `${Math.floor(hrs / 24)} ${Math.floor(hrs / 24) === 1 ? 'doba' : 'doby'}${hrs % 24 ? ` ${hrs % 24} h` : ''}` : `${hrs} h`;
+  return `<div class="mcal"><div class="mc-h"><b>${esc(R.items[q.item] || q.item)}</b><span>${plT(q.from)} → ${plT(q.to)} · ${dl}</span>
+  <em class="${clash.length ? 'bad' : 'ok'}">${clash.length ? '✗ Koliduje z zajętym terminem' + (clash[0].note ? ': ' + esc(clash[0].note) : '') : '✓ Termin wolny w terminarzu'}</em></div>
+  ${months.map(m => { const y = m.getFullYear(), mo = m.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate(); let c = '';
+    for (let i = 0; i < first; i++) c += '<span></span>';
+    for (let i = 1; i <= n; i++) { const d = `${y}-${pad2(mo + 1)}-${pad2(i)}`, ds = d + 'T00:00', de = addDay(d, 1) + 'T00:00', busy = B.some(b => b.from < de && b.to > ds), inR = d >= d0 && d <= d1;
+      const a = q.from > ds ? q.from : ds, z = q.to < de ? q.to : de, hit = inR && B.some(b => a < b.to && z > b.from);
+      c += `<span title="${busy ? 'Tego dnia jest zajęty termin' : ''}" class="${inR ? (hit ? 'mx' : 'mr' + (busy ? ' mp' : '')) : busy ? 'mb' : ''}${d === d0 || d === d1 ? ' me' : ''}">${i}</span>`; }
+    return `<div class="mc-m"><b>${MONTHS[mo]} ${y}</b><div class="mc-g">${['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].map(x => `<i>${x}</i>`).join('')}${c}</div></div>`; }).join('')}
+  <div class="mc-l"><span><i class="mr"></i>termin klienta</span><span><i class="mb"></i>zajęte</span><span><i class="mpk"></i>dzień częściowo zajęty, godziny wolne</span><span><i class="mx"></i>kolizja</span></div></div>`;
+}
 async function leadsView() {
-  const r = await api('leads'); const L = r.leads;
+  const r = await api('leads'); const L = r.leads, R = L.some(l => l.rent) ? await api('rent') : null;
   const m = shell(`<div class="row"><h1>Zapytania</h1><button class="btn ghost sm" id="csv">Eksport CSV (Excel)</button></div><p class="sub">Wszystkie formularze ze strony: wycena, kontakt, rezerwacje lawety i busa, zapytania o auta.</p>
   <div class="list">${L.map(l => `<details class="car" data-id="${l.id}"><summary><span><b>${esc(l.form)}</b><br><span class="vin">${new Date(l.at).toLocaleString('pl-PL')} · ${esc((l.fields.find(f => /imi|nazw/i.test(f[0])) || [, ''])[1])} ${esc((l.fields.find(f => /tel/i.test(f[0])) || [, ''])[1])}</span></span><span class="badge ${l.status === 'nowe' ? 'b-draft' : l.status === 'w toku' ? 'b-publish' : 'b-trash'}">${esc(l.status)}</span></summary>
-  <div class="ed"><div class="lead-f">${l.fields.map(f => `<span>${esc(f[0])}</span><b style="font-weight:600;white-space:pre-wrap">${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1]) ? `<a href="mailto:${esc(f[1])}" style="color:#8FB4FF">${esc(f[1])}</a>` : /^\+?[\d\s-]{9,}$/.test(f[1]) ? `<a href="tel:${esc(f[1].replace(/\s/g, ''))}" style="color:#8FB4FF">${esc(f[1])}</a>` : esc(f[1])}</b>`).join('')}<span>Strona</span><b style="font-weight:600">${esc(l.page)}</b></div>
+  <div class="ed"><div class="lead-w"><div class="lead-f">${l.fields.map(f => `<span>${esc(f[0])}</span><b style="font-weight:600;white-space:pre-wrap">${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1]) ? `<a href="mailto:${esc(f[1])}" style="color:#8FB4FF">${esc(f[1])}</a>` : /^\+?[\d\s-]{9,}$/.test(f[1]) ? `<a href="tel:${esc(f[1].replace(/\s/g, ''))}" style="color:#8FB4FF">${esc(f[1])}</a>` : esc(f[1])}</b>`).join('')}<span>Strona</span><b style="font-weight:600">${esc(l.page)}</b></div>${l.rent && R ? miniCal(R, l.rent) : ''}</div>
   <div class="fg"><label>Status<select data-ls="${l.id}">${['nowe', 'w toku', 'zamknięte'].map(s => `<option${s === l.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label>Notatka<input data-ln="${l.id}" value="${esc(l.note)}"></label></div>
   <div class="row">${l.rent ? `<button class="btn red sm" data-lr="${l.id}">Zablokuj ten termin w terminarzu</button>` : '<span></span>'}<button class="btn ghost sm" data-ld="${l.id}">Usuń</button></div></div></details>`).join('') || '<div class="empty card">Brak zapytań.</div>'}</div>`);
   const put = async (id, b) => { await api('leads/' + id, { method: 'PUT', body: b }); const x = L.find(l => l.id === id); Object.assign(x, b); D.leadsNew = L.filter(l => l.status === 'nowe').length; };

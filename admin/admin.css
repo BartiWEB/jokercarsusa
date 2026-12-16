@@ -92,3 +92,20 @@ input[type=date],input[type=time]{color-scheme:dark}
 .tn{font:700 13px Inter,sans-serif;color:var(--t)}
 .tchip{all:unset;cursor:pointer;background:var(--r);color:#fff;border-radius:7px;padding:3px 6px;font:700 11.5px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){.tc{min-height:64px}.tchip{font-size:10px;padding:2px 4px}}
+/* zapytanie o rezerwację – kalendarz obok danych */
+.lead-w{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:flex-start}.lead-w .lead-f{flex:1 1 360px}
+.mcal{flex:0 1 330px;background:#0F2340;border:1px solid var(--ln);border-radius:16px;padding:14px;margin-top:10px}
+.mc-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.mc-h b{font:800 16px Montserrat,sans-serif}.mc-h span{font-size:13.5px;color:var(--t)}
+.mc-h em{font-style:normal;font-weight:700;font-size:13px;margin-top:6px;padding:6px 10px;border-radius:8px;align-self:flex-start}
+.mc-h em.ok{background:rgba(61,220,132,.14);color:var(--gr)}.mc-h em.bad{background:rgba(247,39,35,.16);color:#FF8A86}
+.mc-m{margin-top:10px}.mc-m>b{font:700 13px Inter,sans-serif;color:var(--t)}
+.mc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}
+.mc-g i{font:700 10.5px Inter,sans-serif;color:var(--m);text-align:center;font-style:normal}
+.mc-g span{height:30px;display:grid;place-items:center;border-radius:7px;font:600 12.5px Inter,sans-serif;color:var(--t)}
+.mc-g .mr{background:rgba(247,39,35,.35);color:#fff}.mc-g .mr.me{background:var(--r)}
+.mc-g .mb{background:rgba(255,255,255,.1);color:var(--m);text-decoration:line-through}
+.mc-g .mx{background:repeating-linear-gradient(-45deg,var(--r) 0 5px,#8A1512 5px 10px);color:#fff}
+.mc-l{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--t)}.mc-l span{display:flex;gap:6px;align-items:center}
+.mc-l i{width:11px;height:11px;border-radius:3px;display:inline-block}.mc-l .mr{background:var(--r)}.mc-l .mb{background:rgba(255,255,255,.25)}.mc-l .mx{background:repeating-linear-gradient(-45deg,var(--r) 0 3px,#8A1512 3px 6px)}
+.mc-g span{position:relative}.mc-g .mp::after{content:"";position:absolute;bottom:3px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--y)}
+.mc-l .mpk{background:var(--y);border-radius:50%;width:8px;height:8px}
