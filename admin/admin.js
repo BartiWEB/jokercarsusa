@@ -268,11 +268,11 @@ function carForm(c0, box) {
    ${i('model', c.model, 'Model')}${i('vin', c.vin, 'VIN', 'text', 'style="text-transform:uppercase" maxlength="17"')}${i('buy', c.buy, 'Data zakupu', 'date')}
    ${i('year', c.year, 'Rocznik', 'text', 'inputmode="numeric" maxlength="4"')}${i('engine', c.engine, 'Silnik', 'text', 'placeholder="np. 3.0 benzyna"')}${i('miles', c.miles, 'Przebieg (mile)', 'text', 'inputmode="numeric"')}${i('port', c.port, 'Port wysyłkowy', 'text', 'placeholder="np. NYC, Savannah"')}</div></div>
   <div class="sec"><h3>Transport i odprawa</h3><div class="fg">
-   <label>Etap transportu<select name="transport">${TRS().map((t, n) => `<option value="${n}"${n === (+c.transport || 0) ? ' selected' : ''}>${n ? n + '. ' : ''}${esc(t)}</option>`).join('')}</select></label>
+   <label class="stsel">Etap transportu<select name="transport">${TRS().map((t, n) => `<option value="${n}"${n === (+c.transport || 0) ? ' selected' : ''}>${n ? n + '. ' : ''}${esc(t)}</option>`).join('')}</select></label>
    ${i('container', c.container, 'Numer kontenera')}${i('carrier', c.carrier, 'Przewoźnik')}${i('tracking', c.tracking, 'Link do trackingu auta', 'text', 'inputmode="url" placeholder="https://"')}
    <label style="grid-column:1/-1">Link: upoważnienie do odprawy celnej (klient kliknie i uzupełni)<input name="auth" type="text" inputmode="url" value="${esc(c.auth)}" placeholder="https://"></label></div>
    <div class="yn2"><label class="sw2">Tłumaczenie dokumentów<input type="checkbox" name="tr"${c.tr ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label><label class="sw2">Wycena do akcyzy<input type="checkbox" name="ex"${c.ex ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label></div>
-   <div class="fg" style="margin-top:12px"><label>Dokumenty pojazdu<select name="doc">${D.DOCS.map((t, n) => `<option value="${n}"${n === (+c.doc || 0) ? ' selected' : ''}>${n + 1}. ${esc(t)}</option>`).join('')}</select></label></div></div>
+   <div class="fg" style="margin-top:12px"><label class="stsel">Dokumenty pojazdu<select name="doc">${D.DOCS.map((t, n) => `<option value="${n}"${n === (+c.doc || 0) ? ' selected' : ''}>${n + 1}. ${esc(t)}</option>`).join('')}</select></label></div></div>
   ${c.id ? gal('auction', 'auction', 'Zdjęcia z aukcji') + gal('port', 'port_ph', 'Zdjęcia z portu (klient może pobrać)') + gal('appr', 'appr', 'Zdjęcia do wyceny rzeczoznawcy') + gal('docs', 'docs_f', 'Dokumenty do pobrania przez klienta') : '<p class="sub" style="margin-top:14px">Zapisz auto, a pojawią się pola na zdjęcia z aukcji, z portu i do wyceny rzeczoznawcy.</p>'}
   <div class="cbar">${c.id ? '<button type="button" class="btn ghost sm dng" id="cdel">Usuń auto</button>' : ''}<label class="sw2"${c.id ? '' : ' hidden'}>E-mail do klienta o zmianie statusu<input type="checkbox" name="notify" checked></label><button class="btn red sm" type="submit">${c.id ? 'Zapisz zmiany' : 'Zapisz auto'}</button></div>
   </form>`;
@@ -281,6 +281,9 @@ function carForm(c0, box) {
   f.client.onchange = () => { fillK(); dirty = true; };
   box.querySelector('#kf').hidden = !f.client.value;
   f.addEventListener('input', () => { dirty = true; });
+  const tone = () => { const t = +f.transport.value, d = +f.doc.value;
+    f.transport.dataset.tone = t <= 2 ? 'r' : t <= 4 ? 'y' : 'g'; f.doc.dataset.tone = d <= 1 ? 'r' : d <= 5 ? 'y' : 'g'; };
+  f.transport.addEventListener('change', tone); f.doc.addEventListener('change', tone); tone();
   const reopen = car => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id; render(); };
   const save = async () => {
     let client = f.client.value, mailR = null;
