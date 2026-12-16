@@ -58,6 +58,17 @@ public/             CSS, JS, obrazki, wgrane zdjęcia (public/uploads/)
 seed/               treści startowe (kopiowane do data/ przy pierwszym starcie)
 ```
 
+## Import ogłoszeń z WordPressa
+
+W `seed/listings.json` są już wszystkie 111 ogłoszeń z eksportu WP z 16.12.2026 (103 opublikowane, adresy `/listing/…/` 1:1).
+Zdjęcia na razie ładują się z obecnej strony (`jokercarsusa.pl/wp-content/uploads/…`). **Przed wyłączeniem WordPressa** pobierz je na serwer:
+
+```bash
+node scripts/import-wp.js eksport.xml --download   # pobiera zdjęcia do public/uploads/wp/ i podmienia linki w data/listings.json
+```
+
+Nowy eksport (WP → Narzędzia → Eksport → Ogłoszenia) można wgrywać ponownie: dane panelu klienta i ogłoszenia dodane w nowym panelu zostają.
+
 ## Wdrożenie (cyber_Folks, jak r-web)
 
 1. W DirectAdmin → Node.js: utwórz aplikację (Node 18+), plik startowy `server.js`.
