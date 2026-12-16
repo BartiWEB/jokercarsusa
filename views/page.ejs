@@ -9,6 +9,7 @@
 <% if (!home && page.cta !== false) { %><%- include('partials/cta') %><% } %>
 </main>
 <%- include('partials/footer') %>
+<% if (!locals.editMode && /id="rentCal"/.test(page.body || '')) { %><script src="/assets/rent.js?v=<%= v %>"></script><% } %>
 <% if (!locals.editMode && page.script) { %><script>{<%- page.script %>}</script><% } %>
 <% if (locals.editMode) { %><script>window.CMS_PAGE=<%- JSON.stringify(page.path) %>;</script><script src="/assets/cms-edit.js?v=<%= v %>"></script><% } %>
 </body>

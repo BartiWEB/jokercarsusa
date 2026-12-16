@@ -82,3 +82,13 @@ details.pc summary:hover{color:#fff;background:rgba(255,255,255,.03);border-radi
 .cbar{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:18px;padding:12px 0 2px;background:linear-gradient(transparent,var(--n) 30%)}
 .cbar .dng{margin-right:auto;color:#FF8A87;border-color:rgba(247,39,35,.5)}
 @media(max-width:700px){.mode button{padding:7px 10px;font-size:13px}.ph .who .av{display:none}}
+/* terminarz */
+input[type=date],input[type=time]{color-scheme:dark}
+.tg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.tg i{font:700 12px Inter,sans-serif;color:var(--t);text-align:center;font-style:normal}
+.tc{min-height:92px;border:1px solid var(--ln);border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tc:hover{border-color:var(--r)}.tc-x{border:0;cursor:default}.tc-p{opacity:.45}.tc-t{border-color:#fff}
+.tc-b{background:rgba(247,39,35,.08)}
+.tn{font:700 13px Inter,sans-serif;color:var(--t)}
+.tchip{all:unset;cursor:pointer;background:var(--r);color:#fff;border-radius:7px;padding:3px 6px;font:700 11.5px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.tc{min-height:64px}.tchip{font-size:10px;padding:2px 4px}}

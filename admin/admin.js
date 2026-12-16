@@ -42,7 +42,7 @@ function topbar() {
 }
 function shell(inner) {
   topbar();
-  const items = [['ogloszenia', 'Ogłoszenia'], ['slowniki', 'Słowniki'], ['zapytania', 'Zapytania', D.leadsNew], ['strony', 'Strony i treści'], ['ustawienia', 'Ustawienia']];
+  const items = [['ogloszenia', 'Ogłoszenia'], ['slowniki', 'Słowniki'], ['zapytania', 'Zapytania', D.leadsNew], ['terminarz', 'Terminarz lawety i busa'], ['strony', 'Strony i treści'], ['ustawienia', 'Ustawienia']];
   app.innerHTML = `<div class="ad"><nav class="side" aria-label="Panel">${items.map(([k, t, n]) => `<button data-v="${k}" aria-current="${view === k || (view === 'edytor' && k === 'ogloszenia')}">${t}${n ? `<span class="cnt">${n}</span>` : ''}</button>`).join('')}
   <a class="btn ghost sm" href="/" target="_blank" style="margin-top:auto">Zobacz stronę ↗</a></nav><section class="main" id="main">${inner}</section></div>`;
   app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (dirty && !confirm('Masz niezapisane zmiany. Wyjść bez zapisu?')) return; dirty = false; view = b.dataset.v; render(); });
@@ -53,7 +53,7 @@ function render() {
   curSave = null;
   if (mode === 'panel') return pview === 'klienci' ? clientsView() : carsView();
   if (view === 'klienci') view = 'ogloszenia';
-  ({ ogloszenia: listView, edytor: () => editor(st.editId), slowniki: taxView, klienci: clientsView, zapytania: leadsView, strony: pagesView, ustawienia: settingsView })[view]();
+  ({ ogloszenia: listView, edytor: () => editor(st.editId), slowniki: taxView, klienci: clientsView, zapytania: leadsView, terminarz: rentView, strony: pagesView, ustawienia: settingsView })[view]();
 }
 
 /* ---------- ogłoszenia: lista jak w WordPress ---------- */
@@ -332,13 +332,71 @@ async function leadsView() {
   <div class="list">${L.map(l => `<details class="car" data-id="${l.id}"><summary><span><b>${esc(l.form)}</b><br><span class="vin">${new Date(l.at).toLocaleString('pl-PL')} · ${esc((l.fields.find(f => /imi|nazw/i.test(f[0])) || [, ''])[1])} ${esc((l.fields.find(f => /tel/i.test(f[0])) || [, ''])[1])}</span></span><span class="badge ${l.status === 'nowe' ? 'b-draft' : l.status === 'w toku' ? 'b-publish' : 'b-trash'}">${esc(l.status)}</span></summary>
   <div class="ed"><div class="lead-f">${l.fields.map(f => `<span>${esc(f[0])}</span><b style="font-weight:600;white-space:pre-wrap">${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1]) ? `<a href="mailto:${esc(f[1])}" style="color:#8FB4FF">${esc(f[1])}</a>` : /^\+?[\d\s-]{9,}$/.test(f[1]) ? `<a href="tel:${esc(f[1].replace(/\s/g, ''))}" style="color:#8FB4FF">${esc(f[1])}</a>` : esc(f[1])}</b>`).join('')}<span>Strona</span><b style="font-weight:600">${esc(l.page)}</b></div>
   <div class="fg"><label>Status<select data-ls="${l.id}">${['nowe', 'w toku', 'zamknięte'].map(s => `<option${s === l.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><label>Notatka<input data-ln="${l.id}" value="${esc(l.note)}"></label></div>
-  <div class="row"><span></span><button class="btn ghost sm" data-ld="${l.id}">Usuń</button></div></div></details>`).join('') || '<div class="empty card">Brak zapytań.</div>'}</div>`);
+  <div class="row">${l.rent ? `<button class="btn red sm" data-lr="${l.id}">Zablokuj ten termin w terminarzu</button>` : '<span></span>'}<button class="btn ghost sm" data-ld="${l.id}">Usuń</button></div></div></details>`).join('') || '<div class="empty card">Brak zapytań.</div>'}</div>`);
   const put = async (id, b) => { await api('leads/' + id, { method: 'PUT', body: b }); const x = L.find(l => l.id === id); Object.assign(x, b); D.leadsNew = L.filter(l => l.status === 'nowe').length; };
   m.querySelectorAll('[data-ls]').forEach(s => s.onchange = async () => { await put(+s.dataset.ls, { status: s.value }); toast('Zapisano.'); leadsView(); });
   m.querySelectorAll('[data-ln]').forEach(s => s.onchange = async () => { await put(+s.dataset.ln, { note: s.value }); toast('Notatka zapisana.'); });
+  m.querySelectorAll('[data-lr]').forEach(b => b.onclick = async () => { const l = L.find(x => x.id === +b.dataset.lr), R = await api('rent');
+    const who = [(l.fields.find(f => /imi|nazw/i.test(f[0])) || [, ''])[1], (l.fields.find(f => /tel/i.test(f[0])) || [, ''])[1]].filter(Boolean).join(', ');
+    rentForm(R, { item: l.rent.item, from: l.rent.from, to: l.rent.to, note: who, lead: l.id, day: l.rent.from.slice(0, 10) }, async () => { if (l.status === 'nowe') await put(l.id, { status: 'w toku' }); leadsView(); }); });
   m.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => ask('Usunąć zapytanie?', 'Usuń', async () => { await api('leads/' + b.dataset.ld, { method: 'DELETE' }); leadsView(); }));
   m.querySelector('#csv').onclick = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"'; const rows = [['Data', 'Formularz', 'Status', 'Notatka', 'Strona', 'Dane'].map(q).join(';'), ...L.map(l => [new Date(l.at).toLocaleString('pl-PL'), l.form, l.status, l.note, l.page, l.fields.map(f => f[0] + ': ' + f[1]).join(' | ')].map(q).join(';'))];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.join('\n')], { type: 'text/csv' })); a.download = 'zapytania-jokercarsusa.csv'; a.click(); };
+}
+
+/* ---------- terminarz wypożyczalni (laweta, bus) ---------- */
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const addDay = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const plD = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4);
+const plT = s => plD(s.slice(0, 10)) + ' ' + s.slice(11, 16);
+const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
+const rentSt = { item: 'laweta', m: (() => { const d = new Date(); d.setDate(1); return d; })() };
+function rentPart(b, d) { // fragment terminu przypadający na dzień d
+  const a = b.from > d + 'T00:00' ? b.from.slice(11, 16) : '00:00', z = b.to < addDay(d, 1) + 'T00:00' ? b.to.slice(11, 16) : '24:00';
+  return a === '00:00' && z === '24:00' ? 'cały dzień' : `${a}–${z}`;
+}
+function rentForm(R, b, done) {
+  const x = b || {}, whole = !x.from || (x.from.endsWith('T00:00') && x.to.endsWith('T00:00'));
+  const d1 = x.from ? x.from.slice(0, 10) : x.day, d2 = x.to ? (whole ? addDay(x.to.slice(0, 10), -1) : x.to.slice(0, 10)) : x.day;
+  const md = modal(`<h2 class="h2" style="font-size:24px">${x.id ? 'Edytuj termin' : 'Zablokuj termin'}</h2><p class="sub">Zajęty termin będzie niedostępny w kalendarzu na stronie.</p>
+  <form class="fg" id="rf" style="margin-top:12px"><label style="grid-column:1/-1">Pojazd<select name="item">${Object.entries(R.items).map(([k, v]) => `<option value="${k}"${k === (x.item || rentSt.item) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+  <label class="sw2" style="grid-column:1/-1">Całe dni (bez godzin)<input type="checkbox" name="whole"${whole ? ' checked' : ''} style="width:22px;height:22px"></label>
+  <label>Od – dzień<input type="date" name="d1" value="${esc(d1)}" required></label><label data-h>Od – godzina<input type="time" name="t1" value="${esc(x.from && !whole ? x.from.slice(11, 16) : '08:00')}" step="1800"></label>
+  <label>Do – dzień<input type="date" name="d2" value="${esc(d2)}" required></label><label data-h>Do – godzina<input type="time" name="t2" value="${esc(x.to && !whole ? x.to.slice(11, 16) : '18:00')}" step="1800"></label>
+  <label style="grid-column:1/-1">Notatka (widzi tylko biuro)<input name="note" value="${esc(x.note || '')}" placeholder="np. Jan Kowalski, 600 000 000, zaliczka"></label>
+  <div class="row" style="grid-column:1/-1">${x.id ? '<button class="btn ghost sm" type="button" data-del>Usuń termin</button>' : '<button class="btn ghost sm" type="button" data-x>Anuluj</button>'}<button class="btn red sm">Zapisz</button></div></form>`);
+  const f = md.querySelector('#rf'), tog = () => f.querySelectorAll('[data-h]').forEach(l => l.style.display = f.whole.checked ? 'none' : '');
+  f.whole.onchange = tog; tog();
+  f.d1.onchange = () => { if (!f.d2.value || f.d2.value < f.d1.value) f.d2.value = f.d1.value; };
+  f.onsubmit = async e => { e.preventDefault();
+    const body = { item: f.item.value, note: f.note.value, lead: x.lead,
+      from: f.d1.value + 'T' + (f.whole.checked ? '00:00' : f.t1.value), to: f.whole.checked ? addDay(f.d2.value, 1) + 'T00:00' : f.d2.value + 'T' + f.t2.value };
+    const r = await api(x.id ? 'rent/' + x.id : 'rent', { method: x.id ? 'PUT' : 'POST', body });
+    mod.innerHTML = ''; toast(r.clash ? 'Zapisano. Uwaga: ten termin nachodzi na inny zajęty termin.' : 'Zapisano termin.'); rentSt.item = body.item; done && done(); };
+  const del = md.querySelector('[data-del]'); if (del) del.onclick = () => ask('Usunąć ten termin? Znów będzie wolny na stronie.', 'Usuń', async () => { await api('rent/' + x.id, { method: 'DELETE' }); toast('Usunięto.'); done && done(); });
+}
+async function rentView() {
+  const R = await api('rent'), it = rentSt.item, m = rentSt.m, y = m.getFullYear(), mo = m.getMonth(), today = ymd(new Date());
+  const B = R.blocks.filter(b => b.item === it), first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+  let cells = ''; for (let i = 0; i < first; i++) cells += '<div class="tc tc-x"></div>';
+  for (let i = 1; i <= days; i++) {
+    const d = `${y}-${pad2(mo + 1)}-${pad2(i)}`, list = B.filter(b => b.from < addDay(d, 1) + 'T00:00' && b.to > d + 'T00:00');
+    cells += `<div class="tc${d < today ? ' tc-p' : ''}${d === today ? ' tc-t' : ''}${list.length ? ' tc-b' : ''}" data-day="${d}"><span class="tn">${i}</span>${list.map(b => `<button class="tchip" data-rb="${b.id}" title="${esc(b.note || '')}">${rentPart(b, d)}${b.note ? ' · ' + esc(b.note) : ''}</button>`).join('')}</div>`;
+  }
+  const up = B.filter(b => b.to > today + 'T00:00');
+  const main = shell(`<div class="row"><h1>Terminarz lawety i busa</h1><button class="btn red sm" id="radd">+ Zablokuj termin</button></div>
+  <p class="sub">Zaznaczone tu terminy są niedostępne w kalendarzu na stronie <a href="/wypozyczalnia/#rezerwacja" target="_blank" style="color:#8FB4FF">Wypożyczalnia</a>. Kliknij dzień, aby go zablokować, albo wpis, aby go zmienić. Zapytania klientów przychodzą do zakładki Zapytania.</p>
+  <div class="ptabs">${Object.entries(R.items).map(([k, v]) => `<button data-ri="${k}" aria-pressed="${k === it}">${esc(v)} <span>${R.blocks.filter(b => b.item === k && b.to > today + 'T00:00').length}</span></button>`).join('')}</div>
+  <div class="card tcal"><div class="row" style="margin:0 0 12px"><button class="btn ghost sm" data-mm="-1" aria-label="Poprzedni miesiąc">‹</button><b style="font:800 20px Montserrat,sans-serif">${MONTHS[mo]} ${y}</b><button class="btn ghost sm" data-mm="1" aria-label="Następny miesiąc">›</button></div>
+  <div class="tg">${['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].map(x => `<i>${x}</i>`).join('')}${cells}</div></div>
+  <h2 style="font:800 20px Montserrat,sans-serif;margin:24px 0 10px">Nadchodzące zajęte terminy – ${esc(R.items[it])}</h2>
+  <table class="tb"><tbody>${up.map(b => `<tr><td><b>${plT(b.from)} → ${b.to.endsWith('T00:00') ? plD(addDay(b.to.slice(0, 10), -1)) + ' (koniec dnia)' : plT(b.to)}</b></td><td>${esc(b.note || '')}</td><td style="text-align:right"><button class="btn ghost sm" data-rb="${b.id}">Edytuj</button></td></tr>`).join('') || '<tr><td class="sub">Brak zajętych terminów – wszystkie dni są wolne.</td></tr>'}</tbody></table>`);
+  main.querySelectorAll('[data-ri]').forEach(b => b.onclick = () => { rentSt.item = b.dataset.ri; rentView(); });
+  main.querySelectorAll('[data-mm]').forEach(b => b.onclick = () => { rentSt.m = new Date(y, mo + +b.dataset.mm, 1); rentView(); });
+  main.querySelector('#radd').onclick = () => rentForm(R, { day: today }, rentView);
+  main.querySelectorAll('[data-day]').forEach(c => c.onclick = e => { const rb = e.target.closest('[data-rb]'); if (rb) return; rentForm(R, { day: c.dataset.day }, rentView); });
+  main.querySelectorAll('[data-rb]').forEach(b => b.onclick = e => { e.stopPropagation(); rentForm(R, R.blocks.find(x => x.id === +b.dataset.rb), rentView); });
 }
 
 /* ---------- strony i treści ---------- */

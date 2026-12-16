@@ -35,7 +35,7 @@ app.use(auth.sameOrigin);
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: isProd ? '7d' : 0, etag: true }));
 
 // wersja plików CSS/JS w adresie (?v=...) – po zmianie przeglądarka pobiera świeże pliki
-const assetFiles = ['site.css', 'site.js', 'panel.css', 'cms-edit.js'].map(f => path.join(__dirname, 'public/assets', f));
+const assetFiles = ['site.css', 'site.js', 'panel.css', 'cms-edit.js', 'rent.js'].map(f => path.join(__dirname, 'public/assets', f));
 const assetVersion = () => Math.max(...assetFiles.map(f => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } })).toString(36).replace('.', '');
 const prodVersion = assetVersion();
 
@@ -62,6 +62,10 @@ function rateLimited(ip) {
 }
 setInterval(() => { const now = Date.now(); for (const [ip, l] of hits) if (!l.some(t => now - t < 10 * 60e3)) hits.delete(ip); }, 10 * 60e3).unref();
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
+const RENT = require('./lib/rent');
+
+// kalendarz wypożyczalni: zajęte terminy (bez danych osobowych)
+app.get('/api/terminy', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(RENT.publicBusy()); });
 
 app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => {
   const b = req.body || {};
@@ -70,8 +74,16 @@ app.post('/api/formularz', express.json({ limit: '30kb' }), async (req, res) => 
   const fields = (Array.isArray(b.fields) ? b.fields : []).slice(0, 40)
     .map(f => [clip(f && f[0], 80), clip(f && f[1], 3000)]).filter(f => f[0] && f[1]);
   if (!fields.length) return res.status(400).json({ ok: false, error: 'Pusty formularz.' });
+  let rent;
+  if (b.rent) {
+    const item = RENT.itemOf(b.rent.item), from = String(b.rent.from || ''), to = String(b.rent.to || '');
+    if (!item || !RENT.RE.test(from) || !RENT.RE.test(to) || to <= from) return res.status(400).json({ ok: false, error: 'Wybierz termin w kalendarzu.' });
+    if (from < RENT.nowPL().slice(0, 13)) return res.status(400).json({ ok: false, error: 'Ten termin już minął.' });
+    if (RENT.overlaps(item, from, to)) return res.status(409).json({ ok: false, error: 'Ten termin jest już zajęty. Wybierz inny.' });
+    rent = { item, from, to };
+  }
   const email = (fields.find(f => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f[1])) || [])[1] || '';
-  const lead = { id: Date.now(), at: new Date().toISOString(), form: clip(b.form, 120) || 'Formularz', page: clip(b.page, 200), fields, status: 'nowe', note: '' };
+  const lead = { id: Date.now(), at: new Date().toISOString(), form: clip(b.form, 120) || 'Formularz', page: clip(b.page, 200), fields, status: 'nowe', note: '', rent };
   const leads = store.read('leads', []);
   store.write('leads', [lead, ...leads].slice(0, 2000));
   res.json({ ok: true });

@@ -11,13 +11,13 @@ const cno=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)retur
 $$('[data-count]').forEach(el=>cno.observe(el));
 // formularze – wysyłka na e-mail biura (/api/formularz). Pola opisuje tekst etykiety.
 const fieldName=el=>{const l=el.closest('label');let t=el.name||el.getAttribute('aria-label')||'';if(!t&&l){t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim()}return (t||el.placeholder||'Pole').replace(/\s*\*$/,'').slice(0,80)};
-$$('form[data-demo]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;
+$$('form[data-demo]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;if(f._check&&!f._check())return;
  const btn=f.querySelector('[type=submit]');btn.disabled=true;
  const fields=[];f.querySelectorAll('input,select,textarea').forEach(el=>{if(el.type==='submit'||el.type==='hidden')return;if(el.type==='checkbox'){fields.push([fieldName(el),el.checked?'TAK':'NIE']);return}if(el.type==='radio'&&!el.checked)return;fields.push([fieldName(el),el.value])});
  f.querySelectorAll('[aria-pressed=true]').forEach(b=>fields.push([(b.closest('[data-label]')||{}).dataset?.label||'Wybór',b.textContent.trim()]));
  let ok=f.querySelector('.ok');if(!ok){ok=document.createElement('div');ok.className='ok';f.append(ok)}
- try{const r=await fetch('/api/formularz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form:f.dataset.form||document.title,page:location.pathname,fields,hp:(f.querySelector('[name=website]')||{}).value||''})});
-  if(!r.ok)throw 0;ok.textContent=f.dataset.demo}catch(_){ok.textContent='Nie udało się wysłać. Zadzwoń: +48 697 452 600.';btn.disabled=false}}));
+ try{const r=await fetch('/api/formularz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({form:f.dataset.form||document.title,page:location.pathname,fields,hp:(f.querySelector('[name=website]')||{}).value||'',rent:f._rent||undefined})});
+  if(!r.ok){let j={};try{j=await r.json()}catch(_){}throw j.error||0}ok.textContent=f.dataset.demo;f.dispatchEvent(new Event('sent'))}catch(er){ok.textContent=typeof er==='string'?er:'Nie udało się wysłać. Zadzwoń: +48 697 452 600.';btn.disabled=false}}));
 // rok w stopce
 $$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
 }
