@@ -272,3 +272,4 @@ html.light section[aria-label="Popularne marki"] .mq div{-webkit-text-stroke-col
 html.light section[aria-label="Popularne marki"] .mq span:nth-child(3n+1){color:#0B1A30}
 header .btn{white-space:nowrap}
 @media (max-width:480px){header .thm{width:40px;height:40px}header .btn.wh{padding:0 14px}.hd .act,header .w>div:last-child{gap:8px!important}}
+#zapytanie,#rezerwacja,#wycenaC_b{scroll-margin-top:96px}

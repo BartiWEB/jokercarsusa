@@ -35,3 +35,5 @@ $$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
   });
   mark(); new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
 })();
+// po wejściu z kotwicą (np. „Chcę takie” → #zapytanie) dociągnij do formularza, gdy zdjęcia zmienią wysokość strony
+addEventListener('load',()=>{const h=location.hash;if(!/^#[\w-]+$/.test(h))return;const t=document.querySelector(h);if(!t)return;setTimeout(()=>{t.scrollIntoView({behavior:'smooth',block:'start'});const i=t.querySelector('form input:not([type=hidden]):not([type=checkbox])');if(i&&h==='#zapytanie')i.focus({preventScroll:true})},250)});
