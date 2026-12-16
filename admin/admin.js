@@ -94,6 +94,7 @@ function editor(id) {
   const l = id === 'new' ? { id: null, title: '', slug: '', status: 'draft', condition: 'sprzedaz', category: '', type: '', make: '', model: '', price: '', featured: false, posted: new Date().toISOString().slice(0, 10), year: '', miles: '', engine: '', power: '', cylinders: '', fuel: '', gearbox: '', drive: '', color: '', doors: '', equipment: [], description: '', gallery: [], transport: 0, extra: [], panel: null }
     : JSON.parse(JSON.stringify(D.listings.find(x => x.id === id)));
   if (!l) { view = 'ogloszenia'; return render(); }
+  if (id === 'new' && st.newFor) { l.condition = 'klienci'; l.panel = { client: st.newFor, vin: '', buy: '', container: '', carrier: '', tracking: '', port: '', auth: '', tr: false, ex: false, doc: 0, port_ph: [], appr: [], docs_f: [] }; st.newFor = null; }
   const P = l.panel || { client: '', vin: '', buy: '', container: '', carrier: '', tracking: '', port: '', auth: '', tr: false, ex: false, doc: 0, port_ph: [], appr: [], docs_f: [] };
   const sel = (n, arr, v, lab) => `<label>${lab}<select name="${n}">${optList(arr, v)}</select></label>`;
   const inp = (n, v, lab, t = 'text', extra = '') => `<label>${lab}<input name="${n}" type="${t}" value="${esc(v)}" ${extra}></label>`;
@@ -219,21 +220,51 @@ function addClient(done) {
     D.clients.push(r.client); if (f.send.checked) mailBox(r); else { modal(`<h3>Konto utworzone</h3><p class="sub">Kod jednorazowy: <b style="color:#fff;font-size:20px">${esc(r.code)}</b> (ważny 30 dni)</p><button class="btn red sm" data-x style="margin-top:14px">OK</button>`); }
     done && done(r.client); };
 }
+function assignCar(c) {
+  const mine = () => D.listings.filter(l => l.panel && l.panel.client === c.id && l.status !== 'trash');
+  const md = modal(`<h2 class="h2" style="font-size:24px">Auta klienta: ${esc(c.first)} ${esc(c.last)}</h2>
+  <div id="asMine" style="margin-top:12px"></div>
+  <div class="flt" style="margin-top:16px"><input type="search" id="asq" placeholder="Szukaj auta: marka, model, VIN, rocznik…"></div>
+  <div id="asRes" style="max-height:340px;overflow:auto;margin-top:8px"></div>
+  <p class="sub" style="font-size:13px">Wybrane auto trafi do kategorii „Auta klientów” i pojawi się w panelu klienta. Statusy i zdjęcia uzupełniasz w edycji ogłoszenia.</p>
+  <div class="row" style="margin-top:14px"><button class="btn ghost sm" type="button" id="asNew">+ Nowe auto dla klienta</button><button class="btn red sm" type="button" data-x>Gotowe</button></div>`);
+  const row = (l, btn) => `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)">${l.gallery && l.gallery[0] ? `<img src="${esc(l.gallery[0])}" alt="" style="width:64px;height:44px;object-fit:cover;border-radius:8px;flex:none">` : '<span style="width:64px;flex:none"></span>'}<div style="flex:1;min-width:0"><b>${esc(l.title)}</b><div class="sub" style="font-size:12.5px;margin:0">${esc([l.year, l.panel && l.panel.vin, l.panel && l.panel.client && l.panel.client !== c.id ? 'przypisane: ' + nameOf(l.panel.client) : ''].filter(Boolean).join(' · '))}</div></div>${btn}</div>`;
+  const draw = () => {
+    const my = mine();
+    md.querySelector('#asMine').innerHTML = my.length ? `<div class="sub" style="margin:0 0 4px;font-weight:700">Przypisane (${my.length})</div>` + my.map(l => row(l, `<button class="btn ghost sm" data-un="${l.id}">Odepnij</button>`)).join('') : '<p class="sub" style="margin:0">Klient nie ma jeszcze przypisanego auta.</p>';
+    const q = md.querySelector('#asq').value.trim().toLowerCase();
+    const res = D.listings.filter(l => l.status !== 'trash' && !(l.panel && l.panel.client === c.id) && (!q || `${l.title} ${l.make} ${l.model} ${l.year} ${(l.panel || {}).vin || ''}`.toLowerCase().includes(q)))
+      .sort((a, b) => (a.condition === 'klienci') - (b.condition === 'klienci') || 0).reverse().slice(0, 40);
+    md.querySelector('#asRes').innerHTML = res.map(l => row(l, `<button class="btn red sm" data-pin="${l.id}">Przypisz</button>`)).join('') || '<p class="sub">Brak wyników.</p>';
+    md.querySelectorAll('[data-pin],[data-un]').forEach(b => b.onclick = async () => {
+      const id = +(b.dataset.pin || b.dataset.un), l = D.listings.find(x => x.id === id);
+      const go = async () => { const r = await api(`clients/${c.id}/assign`, { method: 'POST', body: { listing: id, unassign: !!b.dataset.un } }); Object.assign(l, r.listing); draw(); };
+      if (b.dataset.pin && l.panel && l.panel.client && l.panel.client !== c.id && !confirmSwap(l)) return;
+      go();
+    });
+  };
+  const confirmSwap = l => { const w = md.querySelector('#asWarn'); if (w && w.dataset.id == l.id) { w.remove(); return true; } md.querySelector('#asRes').insertAdjacentHTML('beforebegin', `<p id="asWarn" data-id="${l.id}" style="color:#FFC542;font-weight:700">To auto jest przypisane do: ${esc(nameOf(l.panel.client))}. Kliknij „Przypisz” jeszcze raz, żeby przenieść je do tego klienta.</p>`); return false; };
+  md.querySelector('#asq').oninput = draw;
+  md.querySelector('#asNew').onclick = () => { st.newFor = c.id; st.editId = 'new'; mod.innerHTML = ''; view = 'edytor'; render(); };
+  md.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === md) clientsView(); });
+  draw();
+}
 function clientsView() {
   const q = (st.cq || '').toLowerCase();
   const list = D.clients.filter(c => !q || `${c.first} ${c.last} ${c.email} ${c.phone}`.toLowerCase().includes(q));
   const cars = id => D.listings.filter(l => l.panel && l.panel.client === id && l.status !== 'trash');
   const m = shell(`<div class="row"><h1>Klienci</h1><button class="btn red sm" id="add">+ Dodaj klienta</button></div>
-  <p class="sub">Klient loguje się na /panel-klienta/ e-mailem i kodem z maila, potem ustawia własne hasło (nie wygasa). Auto przypisujesz w ogłoszeniu w kategorii „Auta klientów”.</p>
+  <p class="sub">Klient loguje się na /panel-klienta/ e-mailem i kodem z maila, potem ustawia własne hasło (nie wygasa). Auto przypiszesz przyciskiem „Przypisz auto” albo w edycji ogłoszenia.</p>
   <div class="flt"><input type="search" id="cq" placeholder="Szukaj klienta…" value="${esc(st.cq || '')}"></div>
   <table class="tb"><thead><tr><th>Klient</th><th class="hm">Telefon</th><th>Auta</th><th>Konto</th><th></th></tr></thead><tbody>
   ${list.map(c => `<tr><td><b>${esc(c.first)} ${esc(c.last)}</b><div class="sub" style="font-size:13px;margin:0">${esc(c.email)}</div></td><td class="hm">${esc(c.phone)}</td>
   <td>${cars(c.id).map(l => `<a class="tt" href="#" data-e="${l.id}" style="display:block;font-weight:600">${esc(l.title)}</a>`).join('') || '—'}</td>
   <td>${c.active ? '<span class="badge b-publish">Aktywne</span>' : `<span class="badge b-draft">Czeka na 1. logowanie</span>`}</td>
-  <td><div class="act"><button data-code="${c.id}">Wyślij nowy kod</button><button data-ed="${c.id}">Edytuj</button><button class="dng" data-rm="${c.id}">Usuń</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Brak klientów.</td></tr>'}</tbody></table>`);
+  <td><div class="act"><button data-as="${c.id}">Przypisz auto</button><button data-code="${c.id}">Wyślij nowy kod</button><button data-ed="${c.id}">Edytuj</button><button class="dng" data-rm="${c.id}">Usuń</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Brak klientów.</td></tr>'}</tbody></table>`);
   m.querySelector('#add').onclick = () => addClient(() => clientsView());
   const ci = m.querySelector('#cq'); ci.oninput = () => { st.cq = ci.value; clientsView(); const n = $('#cq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   m.querySelectorAll('[data-e]').forEach(b => b.onclick = e => { e.preventDefault(); st.editId = +b.dataset.e; view = 'edytor'; render(); });
+  m.querySelectorAll('[data-as]').forEach(b => b.onclick = () => assignCar(D.clients.find(x => x.id === b.dataset.as)));
   m.querySelectorAll('[data-code]').forEach(b => b.onclick = () => ask('Wysłać nowy kod? Dotychczasowe hasło klienta przestanie działać.', 'Wyślij kod', async () => { const r = await api(`clients/${b.dataset.code}/code`, { method: 'POST' }); Object.assign(D.clients.find(c => c.id === r.client.id), r.client); mailBox(r); clientsView(); }));
   m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => ask('Usunąć klienta?', 'Usuń', async () => { await api('clients/' + b.dataset.rm, { method: 'DELETE' }); D.clients = D.clients.filter(c => c.id !== b.dataset.rm); clientsView(); }));
   m.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const c = D.clients.find(x => x.id === b.dataset.ed);
