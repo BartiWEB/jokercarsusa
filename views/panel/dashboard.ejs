@@ -3,7 +3,19 @@
 <main class="pm w" id="tresc">
 <h1>Witaj, <%= kl.first %>!</h1>
 <% if (msg) { %><div class="toast" role="status" style="position:static;transform:none;margin-top:14px;display:block;max-width:none"><%= msg %></div><% } %>
-<% if (!cars.length) { %><div class="card empty" style="padding:28px 24px;margin-top:18px">Nie masz jeszcze auta w panelu. Gdy kupimy auto na aukcji, pojawi się tutaj.</div><% } else { const a = cars[sel], p = a.panel, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
+<% if (!cars.length) { %>
+<div class="card" style="margin-top:18px"><div class="row"><h2><b>Twoje auto pojawi się tutaj</b></h2><span class="pill2" style="background:rgba(255,255,255,.06);color:var(--m);border:1px solid var(--ln)">● Czekamy na zakup</span></div>
+<p class="sub" style="margin-top:14px">Gdy kupimy auto na aukcji, Joker Cars doda je do Twojego panelu. Dostaniesz e-mail przy każdej zmianie statusu.</p>
+<div class="trk" aria-hidden="true"><% SH.forEach(t => { %><div><i></i><span><%= t %></span></div><% }) %></div>
+<div class="kv" style="opacity:.55"><% ['Marka', 'Model', 'VIN', 'Data zakupu', 'Rocznik', 'Silnik', 'Nr kontenera', 'Przewoźnik'].forEach(t => { %><div><span><%= t %></span><b>—</b></div><% }) %></div></div>
+<div class="card"><h3>Co zobaczysz w panelu</h3><div class="docs" style="margin-top:12px">
+<div><i>1</i>Etap transportu: od portu w USA do odbioru w Polsce</div>
+<div><i>2</i>Dane auta, numer kontenera i link do śledzenia</div>
+<div><i>3</i>Status dokumentów i tłumaczeń, wycenę do akcyzy</div>
+<div><i>4</i>Zdjęcia z aukcji i z portu do pobrania</div>
+<div><i>5</i>Miejsce na zdjęcia do wyceny rzeczoznawcy (min. <%= MIN_FOTO %>)</div>
+</div></div>
+<% } else { const a = cars[sel], p = a.panel, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
 <p class="sub"><%= cars.length > 1 ? `Masz ${cars.length} auta w imporcie. Wybierz auto:` : 'Twoje auto w imporcie:' %></p>
 <% if (cars.length > 1) { %><div class="tabs" role="group" aria-label="Twoje auta"><% cars.forEach((c, i) => { %><a class="tabbtn" href="?auto=<%= c.id %>" aria-pressed="<%= i === sel %>"><%= c.title %><small><%= c.transport ? STS[c.transport - 1] : 'Zakup na aukcji' %></small></a><% }) %></div><% } %>
 <div class="card"><div class="row"><h2><b><%= a.title %></b></h2><% if (a.transport) { %><span class="pill2" style="background:<%= col %>22;color:<%= col %>;border:1px solid <%= col %>66">● <%= STS[st] %></span><% } %></div>

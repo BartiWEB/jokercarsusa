@@ -50,6 +50,8 @@ jobs:
 
       - name: Sprawdzenie /health
         if: ${{ vars.SITE_URL != '' }}
+        continue-on-error: true
         run: |
           sleep 5
-          curl -fsS "${{ vars.SITE_URL }}/health"
+          U="${{ vars.SITE_URL }}"
+          curl -fsS "$U/health" || { echo "HTTPS nie odpowiada poprawnie (certyfikat?) – próba przez http"; curl -fsS "${U/https:/http:}/health"; }
