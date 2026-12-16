@@ -194,7 +194,7 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').send(noIndexHost(req
 // llms.txt – skrót dla asystentów AI (ChatGPT, Perplexity, Gemini)
 app.get('/llms.txt', (req, res) => {
   const b = baseUrl(req), s = S.settings();
-  res.type('text/plain; charset=utf-8').send(`# JOKER CARS USA\n\n> Import samochodów z USA i Kanady (aukcje Copart, IAAI, Manheim) do Polski – licytacja, transport, odprawa celna, akcyza, tłumaczenia i rejestracja. Siedziba: ${s.address}, ${s.city}. Wypożyczalnia lawet i busa 9-osobowego w Rzeszowie.\n\nKontakt: ${s.phone}, ${s.email}. Godziny: ${s.hours || 'Pn–Pt 08:30–17:30'}.\n\n## Najważniejsze strony\n${S.pages().filter(p => p.path !== '/polityka-prywatnosci/').map(p => `- [${p.title}](${b}${p.path}): ${p.desc || ''}`).join('\n')}\n- [Oferta aut](${b}/samochody-na-sprzedaz/): auta na sprzedaż i auta sprowadzone dla klientów\n`);
+  res.type('text/plain; charset=utf-8').send(`# JOKER CARS USA\n\n> Import samochodów z USA i Kanady (aukcje Copart, IAAI, Manheim) do Polski – licytacja, transport, odprawa celna, akcyza, tłumaczenia i rejestracja. Siedziba: ${s.address}, ${s.city}. Wypożyczalnia lawet i busa 9-osobowego w Rzeszowie.\n\nKontakt: ${s.phone}, ${s.email}. Godziny: ${s.hours || 'Pn–Pt 08:30–17:30'}.\n\n## Najważniejsze strony\n${S.pages().filter(p => !['/polityka-prywatnosci/', '/regulamin/'].includes(p.path)).map(p => `- [${p.title}](${b}${p.path}): ${p.desc || ''}`).join('\n')}\n- [Oferta aut](${b}/samochody-na-sprzedaz/): auta na sprzedaż i auta sprowadzone dla klientów\n`);
 });
 app.get('/sitemap.xml', (req, res) => {
   const b = baseUrl(req);

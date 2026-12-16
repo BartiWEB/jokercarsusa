@@ -7,7 +7,7 @@
 <div><b>Kontakt</b><span><%= site.address %>, <%= site.city %></span><a href="<%= site.phoneHref %>" style="color:#fff"><%= site.phone %></a><a href="mailto:<%= site.email %>"><%= site.email %></a><span><%= site.hours %><%= site.hoursNote ? ' · ' + site.hoursNote : '' %></span>
 <span style="display:flex;gap:14px;margin-top:6px"><% if (site.facebook) { %><a href="<%= site.facebook %>" rel="noopener">Facebook</a><% } %><% if (site.instagram) { %><a href="<%= site.instagram %>" rel="noopener">Instagram</a><% } %></span></div>
 </div>
-<div class="jw jb"><span>© <%= new Date().getFullYear() %> JOKER CARS USA</span><a href="/polityka-prywatnosci/">Polityka prywatności</a><span class="jd">DESIGNED BY <a href="https://r-web.pl/uslugi/strony-internetowe/" title="Nowoczesne strony internetowe">R-WEB</a></span></div>
+<div class="jw jb"><span>© <%= new Date().getFullYear() %> JOKER CARS USA</span><span><a href="/polityka-prywatnosci/">Polityka prywatności</a> · <a href="/regulamin/">Regulamin</a></span><span class="jd">DESIGNED BY <a href="https://r-web.pl/uslugi/strony-internetowe/" title="Nowoczesne strony internetowe">R-WEB</a></span></div>
 </footer>
 <% if (!locals.noFab) { %>
 <a class="fabw" href="<%= site.waHref %>" aria-label="Napisz na WhatsApp: <%= site.phone %>"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1-.4-2-1.4-2.4-2.4l.9-1-1-2z" fill="#fff" stroke-width="1"/></svg></a>
