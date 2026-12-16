@@ -305,13 +305,13 @@ function carForm(c0, box) {
 }
 function clientsView() {
   const q = (st.cq || '').toLowerCase();
-  const list = D.clients.filter(c => !q || `${c.first} ${c.last} ${c.email} ${c.phone} ${c.city}`.toLowerCase().includes(q));
+  const list = D.clients.filter(c => !q || `${c.first} ${c.last} ${c.email} ${c.phone} ${c.address} ${c.zip} ${c.city}`.toLowerCase().includes(q));
   const cars = id => (D.cars || []).filter(x => x.client === id);
   const m = pshell(`<div class="row"><h1>Klienci</h1><button class="btn red sm" id="add">+ Dodaj klienta</button></div>
   <p class="sub">Klient loguje się na /panel-klienta/ e-mailem i kodem z maila, potem ustawia własne hasło (nie wygasa). Auto dodajesz w zakładce „Auta klientów”.</p>
   <div class="flt"><input type="search" id="cq" placeholder="Szukaj klienta…" value="${esc(st.cq || '')}"></div>
-  <table class="tb"><thead><tr><th>Klient</th><th class="hm">Telefon / adres</th><th>Auta</th><th>Konto</th><th></th></tr></thead><tbody>
-  ${list.map(c => `<tr><td><b>${esc(c.first)} ${esc(c.last)}</b><div class="sub" style="font-size:13px;margin:0">${esc(c.email)}</div></td><td class="hm">${esc(c.phone)}<div class="sub" style="font-size:13px;margin:0">${esc([c.address, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div></td>
+  <table class="tb"><thead><tr><th>Klient</th><th class="hm">Telefon / adres</th><th class="hm">Kod pocztowy</th><th class="hm">Miejscowość</th><th>Auta</th><th>Konto</th><th></th></tr></thead><tbody>
+  ${list.map(c => `<tr><td><b>${esc(c.first)} ${esc(c.last)}</b><div class="sub" style="font-size:13px;margin:0">${esc(c.email)}</div></td><td class="hm">${esc(c.phone)}<div class="sub" style="font-size:13px;margin:0">${esc(c.address)}</div></td><td class="hm" style="white-space:nowrap">${esc(c.zip) || '–'}</td><td class="hm">${esc(c.city) || '–'}</td>
   <td>${cars(c.id).map(x => `<a class="tt" href="#" data-car="${x.id}" style="display:block;font-weight:600">${esc(x.title)}${x.vin ? ' · ' + esc(x.vin) : ''}</a>`).join('') || '—'}</td>
   <td>${c.active ? '<span class="badge b-publish">Aktywne</span>' : `<span class="badge b-draft">Czeka na 1. logowanie</span>`}</td>
   <td><div class="act"><button data-code="${c.id}">Wyślij nowy kod</button><button data-ed="${c.id}">Edytuj</button><button class="dng" data-rm="${c.id}">Usuń</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Brak klientów.</td></tr>'}</tbody></table>`);
