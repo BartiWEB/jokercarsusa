@@ -109,3 +109,4 @@ input[type=date],input[type=time]{color-scheme:dark}
 .mc-l i{width:11px;height:11px;border-radius:3px;display:inline-block}.mc-l .mr{background:var(--r)}.mc-l .mb{background:rgba(255,255,255,.25)}.mc-l .mx{background:repeating-linear-gradient(-45deg,var(--r) 0 3px,#8A1512 3px 6px)}
 .mc-g span{position:relative}.mc-g .mp::after{content:"";position:absolute;bottom:3px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--y)}
 .mc-l .mpk{background:var(--y);border-radius:50%;width:8px;height:8px}
+#newbox:not(:empty){margin-top:16px}
