@@ -67,7 +67,12 @@
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .lb{position:fixed;inset:0;z-index:90;background:rgba(3,8,16,.94);display:grid;place-items:center;padding:20px}
 .lb img{max-width:100%;max-height:86vh;border-radius:12px}
-.lb button{position:absolute;top:16px;right:16px}
+.lb .lbz{position:absolute;top:16px;right:16px}
+.lb img{cursor:pointer;user-select:none}
+.lbn{position:absolute;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(11,26,48,.85);color:#fff;font:800 30px Montserrat,sans-serif;cursor:pointer;display:grid;place-items:center;line-height:1}.lbn:hover{background:var(--r)}
+.lbp{left:16px}.lbx{right:16px}
+.lbc{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font:700 14px Inter,sans-serif;background:rgba(11,26,48,.85);padding:6px 12px;border-radius:999px}
+@media(max-width:600px){.lbn{width:44px;height:44px;font-size:24px}.lbp{left:8px}.lbx{right:8px}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:95;background:#fff;color:var(--n);padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 18px 40px rgba(0,0,0,.4);max-width:calc(100% - 32px)}
 /* admin */
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
@@ -98,3 +103,21 @@ details.car>summary .vin{font:600 13px ui-monospace,Menlo,monospace;color:var(--
 .tabs .tabbtn[aria-pressed=true]{background:#fff;color:var(--n)}.tabs .tabbtn[aria-pressed=true] small{color:#5B6B82}
 .gal figure form{position:absolute;top:6px;right:6px;margin:0}.gal figure form button{position:static}
 .lcard details form{display:grid;gap:10px}
+/* lista aut klienta (kafelki) */
+.ctiles{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.ctile{display:flex;flex-direction:column;background:var(--n);border:1px solid var(--ln);border-radius:20px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+.ctile:hover{transform:translateY(-4px);border-color:rgba(247,39,35,.55);box-shadow:0 24px 48px rgba(0,0,0,.4)}
+.ctile[aria-current=true]{border-color:var(--r);box-shadow:0 0 0 1px var(--r)}
+.ctile .ci{aspect-ratio:16/9;background:linear-gradient(160deg,#1A3760,#0B1A30);display:grid;place-items:center;color:#4A6286;overflow:hidden}
+.ctile .ci img{width:100%;height:100%;object-fit:cover}.ctile .ci svg{width:40%}
+.ctile .cb{display:flex;flex-direction:column;gap:4px;padding:16px 18px 6px}
+.ctile .cb b{font:800 18px Montserrat,sans-serif}
+.ctile .cb small{font:600 12.5px ui-monospace,monospace;color:var(--m);min-height:1em}
+.ctile .cst{font-weight:700;font-size:14px;margin-top:6px}
+.ctile .cbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}.ctile .cbar i{height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
+.ctile .cgo{padding:10px 18px 16px;font-weight:700;font-size:14px;color:#8FB4FF}
+.ctile[aria-current=true] .cgo{color:var(--r)}
+/* gdy auto otwarte – kafelki w kompaktowym rzędzie */
+.ctiles.sm{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(260px,320px);overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.ctiles.sm .ctile{flex-direction:row;scroll-snap-align:start}.ctiles.sm .ci{aspect-ratio:auto;width:96px;flex:none}
+.ctiles.sm .cb{padding:12px 14px;flex:1}.ctiles.sm .cb b{font-size:15px}.ctiles.sm .cbar,.ctiles.sm .cgo{display:none}.ctiles.sm .cst{font-size:12.5px;margin-top:2px}
