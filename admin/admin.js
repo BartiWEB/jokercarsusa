@@ -284,7 +284,7 @@ function carForm(c0, box) {
     const kb = { first: f.k_first.value, last: f.k_last.value, phone: f.k_phone.value, email: f.k_email.value, address: f.k_address.value, zip: f.k_zip.value, city: f.k_city.value };
     if (client === '__new') {
       if (!kb.first.trim() || !kb.email.trim()) { f.k_first.focus(); return toast('Wpisz imię i e-mail klienta.'); }
-      const r = await api('clients', { method: 'POST', body: { ...kb, send: f.k_send.checked } }); D.clients.push(r.client); client = r.client.id; mailR = f.k_send.checked ? r : { ...r, smtp: false, mail: `Kod jednorazowy dla ${r.client.first}: ${r.code} (ważny 30 dni). Logowanie: ${location.origin}/panel-klienta/` };
+      const r = await api('clients', { method: 'POST', body: { ...kb, send: f.k_send.checked } }); D.clients.push(r.client); client = r.client.id; mailR = f.k_send.checked ? r : { ...r, smtp: false, mail: `Dzień dobry ${r.client.first}, oto Twój panel klienta JOKER CARS USA. Kliknij link i ustaw własne hasło: ${location.origin}/panel-klienta/aktywuj/?e=${encodeURIComponent(r.client.email)}&k=${r.code} (link ważny 30 dni)` };
     } else if (client) {
       const x = D.clients.find(y => y.id === client);
       if (x && Object.keys(kb).some(n => (x[n] || '') !== kb[n])) { const r = await api('clients/' + client, { method: 'PUT', body: kb }); Object.assign(x, r.client); }
