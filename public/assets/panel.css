@@ -107,7 +107,7 @@ details.car>summary .vin{font:600 13px ui-monospace,Menlo,monospace;color:var(--
 .ctiles{display:grid;gap:14px;margin-top:18px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .ctile{display:flex;flex-direction:column;background:var(--n);border:1px solid var(--ln);border-radius:20px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
 .ctile:hover{transform:translateY(-4px);border-color:rgba(247,39,35,.55);box-shadow:0 24px 48px rgba(0,0,0,.4)}
-.ctile[aria-current=true]{border-color:var(--r);box-shadow:0 0 0 1px var(--r)}
+.ctile[aria-current=true]{border-color:var(--r)}
 .ctile .ci{aspect-ratio:16/9;background:linear-gradient(160deg,#1A3760,#0B1A30);display:grid;place-items:center;color:#4A6286;overflow:hidden}
 .ctile .ci img{width:100%;height:100%;object-fit:cover}.ctile .ci svg{width:40%}
 .ctile .cb{display:flex;flex-direction:column;gap:4px;padding:16px 18px 6px}
