@@ -137,3 +137,13 @@ details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}
 .gal2 figure{position:relative}.gal2 .fsel{position:absolute;left:6px;top:6px;z-index:2;width:26px;height:26px;border-radius:7px;background:rgba(11,26,48,.8);display:grid;place-items:center;cursor:pointer}
 .gal2 .fsel input{width:16px;height:16px;accent-color:#F72723;cursor:pointer;margin:0}
 .gal2 figure.picked{outline:3px solid #F72723;outline-offset:-3px}
+
+/* podgląd zdjęć (galeria) */
+.alb{position:fixed;inset:0;z-index:200;background:rgba(3,8,16,.95);display:grid;place-items:center;padding:56px 70px}
+.alb img{max-width:100%;max-height:calc(100vh - 112px);border-radius:12px;cursor:pointer}
+.albn{position:fixed;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:30px;cursor:pointer}
+.albn:hover{background:#F72723}.albp{left:12px}.albx{right:12px}
+.albc{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font-weight:700;background:rgba(255,255,255,.1);padding:6px 14px;border-radius:999px}
+.albd{position:fixed;bottom:16px;right:16px;color:#8FB4FF;font-weight:700;font-size:14px}
+.albz{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer}
+@media(max-width:600px){.alb{padding:56px 8px}.albn{width:42px;height:42px;font-size:24px}}

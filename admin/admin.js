@@ -523,6 +523,23 @@ setInterval(pulse, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
 window.addEventListener('focus', pulse);
 window.jcPulse = pulse;
+// podgląd zdjęć w karcie auta: w tym samym oknie, strzałki / klawiatura / przesuwanie palcem
+document.addEventListener('click', e => {
+  const a = e.target.closest('.gal2 figure > a'); if (!a || !a.querySelector('img') || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  const L = [...a.closest('.gal2').querySelectorAll('figure > a')].filter(x => x.querySelector('img')).map(x => x.href); let k = L.indexOf(a.href);
+  const b = document.createElement('div'); b.className = 'alb'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
+  b.innerHTML = '<img alt=""><button class="albn albp" type="button" aria-label="Poprzednie">‹</button><button class="albn albx" type="button" aria-label="Następne">›</button><span class="albc"></span><a class="albd" target="_blank" rel="noopener">Otwórz oryginał ↗</a><button class="albz" type="button" aria-label="Zamknij">✕</button>';
+  const im = b.querySelector('img'), cn = b.querySelector('.albc'), od = b.querySelector('.albd');
+  const show = n => { k = (n + L.length) % L.length; im.src = L[k]; od.href = L[k]; cn.textContent = (k + 1) + ' / ' + L.length; };
+  const close = () => { b.remove(); removeEventListener('keydown', key, true); };
+  const key = ev => { if (ev.key === 'ArrowRight') show(k + 1); else if (ev.key === 'ArrowLeft') show(k - 1); else if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  b.onclick = ev => { if (ev.target.closest('.albd')) return; if (ev.target.closest('.albp')) return show(k - 1); if (ev.target.closest('.albx') || ev.target === im) return show(k + 1); close(); };
+  let x0 = null; b.addEventListener('touchstart', ev => { x0 = ev.touches[0].clientX; }, { passive: true });
+  b.addEventListener('touchend', ev => { if (x0 == null) return; const d = ev.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(d) > 40) show(k + (d < 0 ? 1 : -1)); });
+  if (L.length < 2) b.querySelectorAll('.albn').forEach(x => x.hidden = true);
+  addEventListener('keydown', key, true); show(k); document.body.append(b);
+});
 // upuszczenie pliku obok strefy nie otwiera go w przeglądarce
 ['dragover', 'drop'].forEach(ev => addEventListener(ev, e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files') && !e.target.closest('[data-dz]')) e.preventDefault(); }));
 
