@@ -15,7 +15,7 @@
 <div><i>4</i>Zdjęcia z aukcji i z portu do pobrania</div>
 <div><i>5</i>Miejsce na zdjęcia do wyceny rzeczoznawcy (min. <%= MIN_FOTO %>)</div>
 </div></div>
-<% } else { const cover = c => { const f = (c.auction || [])[0]; return f ? (f.url || `/panel-klienta/plik/${c.id}/auction/${encodeURIComponent(f.name)}`) : ''; }; %>
+<% } else { const cover = c => { const f = (c.auction || [])[0]; return f ? (f.url || `/panel-klienta/plik/${c.id}/auction/${encodeURIComponent(f.name)}?t=1`) : ''; }; %>
 <p class="sub"><%= cars.length > 1 ? (sel < 0 ? `Masz ${cars.length} auta w imporcie. Kliknij auto, aby zobaczyć szczegóły:` : `Twoje auta w imporcie (${cars.length}):`) : 'Twoje auto w imporcie:' %></p>
 <div class="ctiles<%= sel >= 0 ? ' sm' : '' %>"><% cars.forEach((c, i) => { const cs = Math.max(0, (+c.transport || 1) - 1), cc = statusColor(cs + 1), img = cover(c); %>
 <a class="ctile" href="?auto=<%= c.id %>" aria-current="<%= i === sel %>"><span class="ci"><% if (img) { %><img src="<%= img %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4m48 0h4V14l-8-3-8-7H22l-9 7-9 2v7"/><circle cx="16" cy="21" r="4.5"/><circle cx="48" cy="21" r="4.5"/></svg><% } %></span>
@@ -23,7 +23,7 @@
 <span class="cst" style="color:<%= c.transport ? cc : 'var(--m)' %>">● <%= c.transport ? STS[cs] : 'Kupione – czeka na odbiór z aukcji' %></span>
 <span class="cbar"><% SH.forEach((t, k) => { %><i style="<%= c.transport && k <= cs ? 'background:' + cc : '' %>"></i><% }) %></span></span>
 <span class="cgo"><%= i === sel ? 'Otwarte ▾' : 'Szczegóły →' %></span></a><% }) %></div>
-<% } if (cars.length && sel >= 0) { const a = cars[sel], p = a, src = (k, f) => f.url || `/panel-klienta/plik/${a.id}/${k}/${encodeURIComponent(f.name)}`, st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
+<% } if (cars.length && sel >= 0) { const a = cars[sel], p = a, src = (k, f) => f.url || `/panel-klienta/plik/${a.id}/${k}/${encodeURIComponent(f.name)}`, th = (k, f) => f.url || src(k, f) + '?t=1', st = Math.max(0, (+a.transport || 1) - 1), col = statusColor(st + 1), n = (p.appr || []).length, full = n >= MIN_FOTO; %>
 
 <div class="card" id="auto" style="scroll-margin-top:90px"><div class="row"><h2><b><%= a.title %></b></h2><% if (a.transport) { %><span class="pill2" style="background:<%= col %>22;color:<%= col %>;border:1px solid <%= col %>66">● <%= STS[st] %></span><% } %></div>
 <p class="sub" style="margin-top:14px"><%= a.transport ? `Etap transportu ${a.transport} z 5` : 'Auto kupione – czeka na odbiór z aukcji' %></p>
@@ -45,9 +45,9 @@
 <div class="card"><h3>Dokumenty pojazdu</h3><p class="sub">Aktualny status: <b style="color:#fff"><%= DOCS[p.doc || 0] %></b></p>
 <div class="docs"><% DOCS.forEach((t, i) => { const d = p.doc || 0; %><div class="<%= i < d ? 'done' : i === d ? 'cur' : '' %>"><i><%= i < d ? '✓' : i === d ? '•' : '' %></i><%= t %></div><% }) %></div>
 <% if ((p.docs_f || []).length) { %><div class="tools" style="margin-top:12px"><% if (p.docs_f.filter(f => f.name).length > 1) { %><a class="btn wh sm" href="/panel-klienta/zip/<%= a.id %>/docs">⬇ Pobierz wszystkie (ZIP)</a><% } %><% p.docs_f.forEach(f => { %><span class="dfile"><a class="btn ghost sm" href="<%= src('docs', f) %>" target="_blank" rel="noopener" title="Otwórz">📄 <%= f.orig || f.name %></a><a class="btn red sm" href="<%= f.url ? f.url : src('docs', f) + '?pobierz' %>" <%= f.url ? '' : 'download' %> title="Pobierz <%= f.orig || f.name %>">⬇ Pobierz</a></span><% }) %></div><% } %></div>
-<div class="card"><div class="row"><h3>Zdjęcia z aukcji</h3><% if ((a.auction || []).some(f => f.name)) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/auction">Pobierz wszystkie (ZIP)</a><% } %></div><% if ((a.auction || []).length) { %><div class="gal"><% a.auction.forEach(f => { %><figure><img src="<%= src('auction', f) %>" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia pojawią się wkrótce.</p><% } %></div>
+<div class="card"><div class="row"><h3>Zdjęcia z aukcji</h3><% if ((a.auction || []).some(f => f.name)) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/auction">Pobierz wszystkie (ZIP)</a><% } %></div><% if ((a.auction || []).length) { %><div class="gal"><% a.auction.forEach(f => { %><figure><img src="<%= th('auction', f) %>" data-full="<%= src('auction', f) %>" decoding="async" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia pojawią się wkrótce.</p><% } %></div>
 <div class="card"><div class="row"><h3>Zdjęcia z portu</h3><% if ((p.port_ph || []).length) { %><a class="btn ghost sm" href="/panel-klienta/zip/<%= a.id %>/port">Pobierz wszystkie (ZIP)</a><% } %></div>
-<% if ((p.port_ph || []).length) { %><div class="gal"><% p.port_ph.forEach(f => { %><figure><img src="<%= src('port', f) %>" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia z portu dodamy, gdy auto dotrze do portu.</p><% } %></div>
+<% if ((p.port_ph || []).length) { %><div class="gal"><% p.port_ph.forEach(f => { %><figure><img src="<%= th('port', f) %>" data-full="<%= src('port', f) %>" decoding="async" alt="" loading="lazy" referrerpolicy="no-referrer"></figure><% }) %></div><% } else { %><p class="sub">Zdjęcia z portu dodamy, gdy auto dotrze do portu.</p><% } %></div>
 <div class="card" id="rz"><div class="row"><h3>Zdjęcia do wyceny rzeczoznawcy</h3><b style="color:<%= full ? 'var(--gr)' : 'var(--y)' %>"><%= n %> / <%= MIN_FOTO %><%= full ? ' ✓' : '' %></b></div>
 <p class="sub">Wgraj minimum <%= MIN_FOTO %> zdjęć auta po odbiorze (przód, tył, boki, wnętrze, licznik, tabliczka VIN, uszkodzenia). Joker Cars przekaże je rzeczoznawcy.</p>
 <div class="meter<%= full ? ' full' : '' %>"><i style="width:<%= Math.min(100, n / MIN_FOTO * 100) %>%"></i></div>
@@ -56,7 +56,7 @@
 <noscript><button class="btn red sm" type="submit" style="margin-top:10px">Wyślij zdjęcia</button></noscript></form>
 <% const mine = (p.appr || []).filter(f => f.name && f.by !== 'biuro').length; %>
 <% if (mine > 1) { %><div class="seltools" data-car="<%= a.id %>" data-total="<%= n %>"><button type="button" class="btn ghost sm" data-selall>Zaznacz wszystkie</button><button type="button" class="btn ghost sm" data-delsel disabled>Usuń zaznaczone (0)</button><button type="button" class="btn ghost sm dng" data-delall>Usuń wszystkie moje (<%= mine %>)</button></div><% } %>
-<% if (n) { %><div class="gal" data-car="<%= a.id %>" data-total="<%= n %>"><% p.appr.forEach((f, i) => { %><figure><img src="<%= src('appr', f) %>" alt="Zdjęcie <%= i + 1 %>" loading="lazy" referrerpolicy="no-referrer"><% if (f.name && f.by !== 'biuro') { %><label class="fsel" title="Zaznacz do usunięcia"><input type="checkbox" value="<%= f.name %>" aria-label="Zaznacz zdjęcie <%= i + 1 %>"></label><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/" data-del1><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form><% } %></figure><% }) %></div><% } %>
+<% if (n) { %><div class="gal" data-car="<%= a.id %>" data-total="<%= n %>"><% p.appr.forEach((f, i) => { %><figure><img src="<%= th('appr', f) %>" data-full="<%= src('appr', f) %>" decoding="async" alt="Zdjęcie <%= i + 1 %>" loading="lazy" referrerpolicy="no-referrer"><% if (f.name && f.by !== 'biuro') { %><label class="fsel" title="Zaznacz do usunięcia"><input type="checkbox" value="<%= f.name %>" aria-label="Zaznacz zdjęcie <%= i + 1 %>"></label><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/" data-del1><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form><% } %></figure><% }) %></div><% } %>
 <script>{const g=document.querySelector('.gal[data-car]');if(g){const id=g.dataset.car;let tot=+g.dataset.total,T=document.querySelector('.seltools');
 const boxes=()=>[...g.querySelectorAll('.fsel input')],picked=()=>boxes().filter(b=>b.checked).map(b=>b.value);
 const del=async names=>{if(!names.length)return;if(names.length>1&&!confirm(`Czy na pewno usunąć ${names.length}/${tot} zdjęć?`))return;
@@ -79,8 +79,12 @@ T.querySelector('[data-delsel]').onclick=()=>del(picked());T.querySelector('[dat
 <% } %>
 <p class="sub" style="margin-top:24px">Pytania? Zadzwoń: <a href="<%= site.phoneHref %>" style="color:#fff;font-weight:700"><%= site.phone %></a> lub napisz na <a href="<%= site.waHref %>" style="color:#fff;font-weight:700">WhatsApp</a>.</p>
 </main>
+<script src="/assets/thumb.js"></script>
 <script>{const f=document.getElementById('upf'),fi=document.getElementById('fi'),d=document.getElementById('drop');
-if(f){fi.addEventListener('change',()=>{if(fi.files.length){d.querySelector('b').textContent='Wysyłam '+fi.files.length+' zdj.…';f.submit()}});
+if(f){fi.addEventListener('change',async()=>{const L=[...fi.files];if(!L.length)return;const b=d.querySelector('b');let msg='';
+ try{for(let n=0;n<L.length;n+=10){b.textContent=`Wysyłam ${Math.min(n+10,L.length)} / ${L.length} zdj.…`;const fd=window.jcForm?await window.jcForm(L.slice(n,n+10)):(()=>{const x=new FormData();L.slice(n,n+10).forEach(y=>x.append('files',y));return x})();
+  const r=await fetch(f.action,{method:'POST',headers:{'X-Requested-With':'fetch'},body:fd});const j=await r.json().catch(()=>({}));msg=j.msg||'';if(!r.ok)break}}catch(e){return f.submit()}
+ sessionStorage.setItem('jcY',scrollY);location.href=location.pathname+'?auto='+(f.action.match(/zdjecia\/(\d+)/)||[,''])[1]+'&msg='+encodeURIComponent(msg)});
 d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('ov')});d.addEventListener('dragleave',()=>d.classList.remove('ov'));
 d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('ov');fi.files=e.dataTransfer.files;fi.dispatchEvent(new Event('change'))});}
 document.addEventListener('click',e=>{const i=e.target.closest('.gal img');if(!i)return;
@@ -88,7 +92,7 @@ const L=[...i.closest('.gal').querySelectorAll('img')];let k=L.indexOf(i);
 const b=document.createElement('div');b.className='lb';b.setAttribute('role','dialog');b.setAttribute('aria-modal','true');
 b.innerHTML='<img alt=""><button class="lbn lbp" type="button" aria-label="Poprzednie zdjęcie">‹</button><button class="lbn lbx" type="button" aria-label="Następne zdjęcie">›</button><span class="lbc"></span><button class="btn wh sm lbz" type="button">Zamknij ✕</button>';
 const im=b.querySelector('img'),cn=b.querySelector('.lbc');
-const show=n=>{k=(n+L.length)%L.length;im.src=L[k].src;cn.textContent=(k+1)+' / '+L.length};
+const show=n=>{k=(n+L.length)%L.length;im.src=L[k].dataset.full||L[k].src;cn.textContent=(k+1)+' / '+L.length};
 const close=()=>{b.remove();removeEventListener('keydown',key)};
 const key=ev=>{if(ev.key==='ArrowRight')show(k+1);else if(ev.key==='ArrowLeft')show(k-1);else if(ev.key==='Escape')close()};
 b.onclick=ev=>{if(ev.target.closest('.lbp'))return show(k-1);if(ev.target.closest('.lbx')||ev.target===im)return show(k+1);close()};
