@@ -199,3 +199,10 @@ details.pc{scroll-margin-top:80px}
 .pc-up:hover{color:#fff;border-color:var(--r)}
 details.pc:not([open]) .pc-up{display:none}
 @media(max-width:700px){details.pc{scroll-margin-top:124px}.pc-up{padding:9px 22px;font-size:14px}}
+@media(max-width:700px){
+  .flt.lf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .flt.lf>*{width:100%;min-width:0;margin:0}
+  .flt.lf select{text-overflow:ellipsis;font-size:14px;padding:0 4px 0 10px}
+  .flt.lf #apply{height:44px}
+  .flt.lf [data-f=cat]{grid-column:1/-1;order:1}.flt.lf [data-f=cond]{order:2}.flt.lf [data-f=type]{order:3}.flt.lf [data-f=make]{order:4}.flt.lf [data-f=model]{order:5}.flt.lf #q{grid-column:1/-1;order:6}
+}
