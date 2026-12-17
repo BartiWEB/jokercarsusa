@@ -249,13 +249,14 @@ function carsView() {
   <p class="sub">Widzisz tylko Ty i klient, do którego auto należy. Te auta nie pokazują się na stronie www.</p>
   <div class="flt"><input type="search" id="pq" placeholder="Szukaj: wklej VIN albo wpisz imię i nazwisko klienta…" value="${esc(st.pq || '')}" autocomplete="off"></div>
   <div id="newbox"></div>
-  <div class="plist">${list.map(c => `<details class="pc" data-id="${c.id}"${st.openCar === c.id ? ' open' : ''}><summary><span>${esc(carName(c))}</span>${apprChip(c)}</summary><div class="pcb"></div></details>`).join('') || `<p class="sub" style="margin-top:20px">${q ? 'Nic nie znaleziono.' : 'Brak aut. Kliknij „+ Dodaj auto”.'}</p>`}</div>`);
+  <div class="plist">${list.map(c => `<details class="pc" data-id="${c.id}"${st.openCar === c.id ? ' open' : ''}><summary><span>${esc(carName(c))}</span>${apprChip(c)}</summary><div class="pcb"></div><button type="button" class="pc-up" aria-label="Zwiń kartę auta" title="Zwiń kartę">⌃<span>Zwiń</span></button></details>`).join('') || `<p class="sub" style="margin-top:20px">${q ? 'Nic nie znaleziono.' : 'Brak aut. Kliknij „+ Dodaj auto”.'}</p>`}</div>`);
   const pi = m.querySelector('#pq'); pi.oninput = () => { st.pq = pi.value; carsView(); const n = $('#pq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
-  m.querySelector('#addcar').onclick = () => { const b = m.querySelector('#newbox'); b.innerHTML = `<details class="pc" open><summary>Nowe auto</summary><div class="pcb"></div></details>`; carForm(null, b.querySelector('.pcb')); b.scrollIntoView({ behavior: 'smooth' }); };
+  m.querySelector('#addcar').onclick = () => { const b = m.querySelector('#newbox'); b.innerHTML = `<details class="pc" open><summary>Nowe auto</summary><div class="pcb"></div><button type="button" class="pc-up" aria-label="Zwiń kartę auta" title="Zwiń kartę">⌃<span>Zwiń</span></button></details>`; carForm(null, b.querySelector('.pcb')); b.scrollIntoView({ behavior: 'smooth' }); };
   m.querySelectorAll('details.pc[data-id]').forEach(d => {
     const fill = async () => { if (d.open && !d.querySelector('form')) { const id = +d.dataset.id; try { const r = await api('cars'); D.cars = r.cars; } catch (e) {} if (d.open && !d.querySelector('form')) carForm(D.cars.find(c => c.id === id), d.querySelector('.pcb')); } if (d.open) st.openCar = +d.dataset.id; else if (st.openCar === +d.dataset.id) st.openCar = null; };
     d.addEventListener('toggle', fill); fill();
   });
+  if (!carsView.up) { carsView.up = 1; document.addEventListener('click', e => { const u = e.target.closest('.pc-up'); if (!u) return; e.preventDefault(); const d = u.closest('details.pc'); if (!d) return; d.open = false; if (st.openCar === +d.dataset.id) st.openCar = null; const top = d.getBoundingClientRect().top; if (top < 0) d.scrollIntoView({ block: 'start' }); }); }
   if (st.openCar && !st.noJump) { const d = m.querySelector(`details[data-id="${st.openCar}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
   st.noJump = false;
 }

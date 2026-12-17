@@ -194,3 +194,8 @@ details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}
   .row{flex-wrap:wrap;gap:10px}
   .modal .box2{width:calc(100vw - 24px);max-height:calc(100vh - 40px);overflow:auto}
 }
+details.pc{scroll-margin-top:80px}
+.pc-up{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px auto 12px;padding:6px 16px;border:1px solid var(--ln);border-radius:999px;background:rgba(255,255,255,.03);color:var(--m);font:600 13px Inter,sans-serif;cursor:pointer;line-height:1}
+.pc-up:hover{color:#fff;border-color:var(--r)}
+details.pc:not([open]) .pc-up{display:none}
+@media(max-width:700px){details.pc{scroll-margin-top:124px}.pc-up{padding:9px 22px;font-size:14px}}
