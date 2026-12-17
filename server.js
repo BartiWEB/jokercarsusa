@@ -167,7 +167,8 @@ app.get('/listing/:slug/', (req, res, next) => {
     mileageFromOdometer: l.miles ? { '@type': 'QuantitativeValue', value: +l.miles, unitCode: 'SMI' } : undefined,
     offers: l.condition === 'sprzedaz' && +l.price ? { '@type': 'Offer', price: +l.price, priceCurrency: 'PLN', availability: l.sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' } : undefined };
   if (l.status !== 'publish') res.set('X-Robots-Tag', 'noindex');
-  const img = S.cover(l); res.render('listing', { page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: [car, crumbsLd(req, [['Oferta', '/samochody-na-sprzedaz/'], [l.title, `/listing/${l.slug}/`]])], ogImage: /^https?:/.test(img) ? img : img ? baseUrl(req) + img : undefined, noindex: l.status !== 'publish' }), car: l, specs });
+  const views = admin ? require('./lib/views').get(l.slug) : require('./lib/views').hit(req, l.slug);
+  const img = S.cover(l); res.render('listing', { views, page: meta(req, { title: `${l.title} – JOKER CARS USA`, desc, path: `/listing/${l.slug}/`, jsonld: [car, crumbsLd(req, [['Oferta', '/samochody-na-sprzedaz/'], [l.title, `/listing/${l.slug}/`]])], ogImage: /^https?:/.test(img) ? img : img ? baseUrl(req) + img : undefined, noindex: l.status !== 'publish' }), car: l, specs });
 });
 
 app.get('*', (req, res, next) => {

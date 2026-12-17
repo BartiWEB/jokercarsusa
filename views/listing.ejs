@@ -20,7 +20,7 @@
 .desc{display:grid;gap:12px;color:var(--t);margin-top:14px;font-size:16.5px}.desc b,.desc strong{color:#fff}
 </style>
 <main id="tresc">
-<section class="w lhead"><nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span><a href="/samochody-na-sprzedaz/<%= sale ? '' : '#auta-klientow' %>">Oferta</a></span><span><%= L.title %></span></nav>
+<section class="w lhead"><div class="lrow"><nav class="crumbs" aria-label="Okruszki"><a href="/">Strona główna</a><span><a href="/samochody-na-sprzedaz/<%= sale ? '' : '#auta-klientow' %>">Oferta</a></span><span><%= L.title %></span></nav><% if (locals.views) { %><span class="lviews" title="Liczba wyświetleń tego ogłoszenia"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg><%= views.toLocaleString("pl-PL") %> <%= views === 1 ? "wyświetlenie" : (views % 10 >= 2 && views % 10 <= 4 && (views % 100 < 10 || views % 100 >= 20)) ? "wyświetlenia" : "wyświetleń" %></span><% } %></div>
 <div class="lgrid">
 <div>
 <div class="gw rv<%= L.sold ? ' is-sold' : '' %>"><% if (L.sold) { %><span class="soldx" role="img" aria-label="Sprzedane"></span><% } %><div class="gal" id="gal">

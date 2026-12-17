@@ -273,3 +273,6 @@ html.light section[aria-label="Popularne marki"] .mq span:nth-child(3n+1){color:
 header .btn{white-space:nowrap}
 @media (max-width:480px){header .thm{width:40px;height:40px}header .btn.wh{padding:0 14px}.hd .act,header .w>div:last-child{gap:8px!important}}
 #zapytanie,#rezerwacja,#wycenaC_b{scroll-margin-top:96px}
+
+.lrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.lviews{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--m);white-space:nowrap}
+html.light .lviews{color:#5B6B82}
