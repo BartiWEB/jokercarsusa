@@ -330,8 +330,17 @@ function carForm(c0, box) {
   const okFile = (kind, x) => kind === 'docs' || /^image\//.test(x.type);
   const addFiles = async (kind, list) => {
     const all = [...list].filter(x => okFile(kind, x)); if (!all.length) return toast(kind === 'docs' ? 'Brak plików.' : 'To nie są zdjęcia.');
-    if (!c.id) { pend[kind].push(...all); dirty = true; const el = box.querySelector(`[data-pend="${kind}"]`); el.textContent = `Do wgrania po zapisaniu auta: ${pend[kind].length} ${kind === 'docs' ? 'plik(ów)' : 'zdjęć'}`; return; }
+    if (!c.id) { pend[kind].push(...all.map(f => (f._u = /^image\//.test(f.type) ? URL.createObjectURL(f) : '', f))); dirty = true; drawPend(kind); return; }
     const r = await upload(c.id, kind, all); if (r) { toast(`Dodano ${all.length}.`); reopen(r.car, true); }
+  };
+  // podgląd plików czekających na zapis nowego auta (miniatury, ✕ = wyjmij z kolejki)
+  const drawPend = kind => {
+    const z = box.querySelector(`[data-dz="${kind}"]`), el = box.querySelector(`[data-pend="${kind}"]`), P = pend[kind];
+    el.textContent = P.length ? `Do wgrania po zapisaniu auta: ${P.length} ${kind === 'docs' ? 'plik(ów)' : 'zdjęć'}` : '';
+    let g = z.parentNode.querySelector(`.gal2[data-pg="${kind}"]`);
+    if (!g) { g = document.createElement('div'); g.className = 'gal2'; g.dataset.pg = kind; z.before(g); const e = z.parentNode.querySelector('p.sub'); if (e && /Brak/.test(e.textContent)) e.remove(); }
+    g.innerHTML = P.map((f, n) => `<figure>${f._u ? `<img src="${f._u}" alt="">` : `<span class="doc">📄 ${esc(f.name)}</span>`}<button type="button" data-unp="${n}" aria-label="Usuń z kolejki">✕</button></figure>`).join('');
+    g.querySelectorAll('[data-unp]').forEach(b => b.onclick = e => { e.preventDefault(); const [f] = P.splice(+b.dataset.unp, 1); if (f && f._u) URL.revokeObjectURL(f._u); drawPend(kind); });
   };
   box.querySelectorAll('[data-up]').forEach(inp => inp.onchange = () => { addFiles(inp.dataset.up, inp.files); inp.value = ''; });
   box.querySelectorAll('[data-dz]').forEach(z => {
