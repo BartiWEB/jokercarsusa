@@ -205,3 +205,7 @@ details.pc:not([open]) .pc-up{display:none}
   .flt.lf #apply{height:44px}
   .flt.lf [data-f=cat]{grid-column:1/-1;order:1}.flt.lf [data-f=cond]{order:2}.flt.lf [data-f=type]{order:3}.flt.lf [data-f=make]{order:4}.flt.lf [data-f=model]{order:5}.flt.lf #q{grid-column:1/-1;order:6}
 }
+
+/* iOS: pola daty nie wychodzą poza ekran */
+input[type=date],input[type=datetime-local],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
