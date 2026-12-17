@@ -181,8 +181,7 @@ details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}
   details.pc summary .achip{margin-left:0;order:3}
   details.pc .pcb{padding-inline:12px}
   /* pasek „Zapisz” przyklejony do dołu ekranu */
-  .cbar.fx{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:60;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0B1A30;border-top:1px solid var(--ln);box-shadow:0 -10px 30px rgba(0,0,0,.45);justify-content:space-between}
-  .cbar{position:static;background:none}
+  .cbar,.cbar.fx{position:sticky;bottom:0;margin:18px -12px 0;z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0B1A30;border-top:1px solid var(--ln);border-radius:0 0 12px 12px;box-shadow:0 -10px 24px rgba(0,0,0,.4);justify-content:space-between}
   .cbar .sw2{flex:1 1 100%;order:-1;font-size:13px;padding:8px 10px}
   .cbar .btn{flex:1;justify-content:center}
   .cbar .dng{flex:0 0 auto;margin-right:0}
