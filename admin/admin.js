@@ -254,19 +254,22 @@ function carsView() {
     const fill = async () => { if (d.open && !d.querySelector('form')) { const id = +d.dataset.id; try { const r = await api('cars'); D.cars = r.cars; } catch (e) {} if (d.open && !d.querySelector('form')) carForm(D.cars.find(c => c.id === id), d.querySelector('.pcb')); } if (d.open) st.openCar = +d.dataset.id; else if (st.openCar === +d.dataset.id) st.openCar = null; };
     d.addEventListener('toggle', fill); fill();
   });
-  if (st.openCar) { const d = m.querySelector(`details[data-id="${st.openCar}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
+  if (st.openCar && !st.noJump) { const d = m.querySelector(`details[data-id="${st.openCar}"]`); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
+  st.noJump = false;
 }
 function carForm(c0, box) {
   const c = c0 || { id: null, client: '', make: '', model: '', vin: '', buy: '', year: '', engine: '', miles: '', port: '', transport: 0, container: '', carrier: '', tracking: '', auth: '', tr: false, ex: false, doc: 0, auction: [], port_ph: [], appr: [], docs_f: [] };
   const T = D.taxonomies || {};
   const k = D.clients.find(x => x.id === c.client) || null;
   const i = (n, v, lab, t = 'text', extra = '') => `<label>${lab}<input name="${n}" type="${t}" value="${esc(v)}" ${extra}></label>`;
+  const KEYS = { auction: 'auction', port: 'port_ph', appr: 'appr', docs: 'docs_f' };
   const ACC = kind => kind === 'docs' ? 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt' : 'image/*';
   const pend = { auction: [], port: [], appr: [], docs: [] };
   const gal = (kind, key, label) => {
     const L = c[key] || [];
     return `<div class="sec"><div class="row"><h3>${label}${kind === 'appr' ? ` <span style="color:${L.length >= 20 ? 'var(--gr)' : 'var(--y)'}">${L.length} / 20</span>` : ` <span class="sub" style="font-size:14px">(${L.length})</span>`}</h3>${L.some(f => f.name) ? `<a class="btn wh sm" href="/admin/api/cars/${c.id}/zip/${kind}">Pobierz wszystkie (ZIP)</a>` : ''}</div>
-    ${L.length ? `<div class="gal2">${L.map((f, n) => `<figure>${kind === 'docs' ? `<a href="${esc(carSrc(c, kind, f))}" target="_blank" class="doc">📄 ${esc(f.orig || f.url || f.name)}</a>` : `<a href="${esc(carSrc(c, kind, f))}" target="_blank"><img src="${esc(carSrc(c, kind, f))}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`}${f.by === 'klient' ? '<span class="by">klient</span>' : ''}<button type="button" data-del="${kind}:${n}" aria-label="Usuń">✕</button></figure>`).join('')}</div>` : `<p class="sub">${kind === 'appr' ? 'Brak zdjęć. Wgrywa je biuro albo klient w swoim panelu (min. 20).' : 'Brak plików.'}</p>`}
+    ${L.length > 1 ? `<div class="seltools" data-st="${kind}" data-total="${L.length}"><button type="button" class="btn ghost sm" data-selall>Zaznacz wszystkie</button><button type="button" class="btn ghost sm" data-delsel disabled>Usuń zaznaczone (0)</button><button type="button" class="btn ghost sm dng" data-delall>Usuń wszystkie (${L.length})</button></div>` : ''}
+    ${L.length ? `<div class="gal2">${L.map((f, n) => `<figure>${kind === 'docs' ? `<a href="${esc(carSrc(c, kind, f))}" target="_blank" class="doc">📄 ${esc(f.orig || f.url || f.name)}</a>` : `<a href="${esc(carSrc(c, kind, f))}" target="_blank"><img src="${esc(carSrc(c, kind, f))}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`}${f.by === 'klient' ? '<span class="by">klient</span>' : ''}<label class="fsel" title="Zaznacz do usunięcia"><input type="checkbox" data-pick="${kind}" value="${n}"></label><button type="button" data-del="${kind}:${n}" aria-label="Usuń">✕</button></figure>`).join('')}</div>` : `<p class="sub">${kind === 'appr' ? 'Brak zdjęć. Wgrywa je biuro albo klient w swoim panelu (min. 20).' : 'Brak plików.'}</p>`}
     <label class="dropz" data-dz="${kind}"><input type="file" accept="${ACC(kind)}" multiple data-up="${kind}" hidden><b>⬇ Przeciągnij tu ${kind === 'docs' ? 'pliki' : 'zdjęcia'} z komputera</b><span>albo kliknij, żeby wybrać (można zaznaczyć wiele naraz)</span><span class="pend" data-pend="${kind}"></span></label>
     <div class="tools" style="margin-top:10px">
     ${c.id && kind !== 'appr' ? `<input class="inp" data-lnk="${kind}" placeholder="…albo wklej link(i) do zdjęć https://" style="flex:1 1 260px"><button type="button" class="btn ghost sm" data-addl="${kind}">Dodaj link</button>` : ''}</div></div>`;
@@ -299,7 +302,7 @@ function carForm(c0, box) {
   const tone = () => { const t = +f.transport.value, d = +f.doc.value;
     f.transport.dataset.tone = t <= 2 ? 'r' : t <= 4 ? 'y' : 'g'; f.doc.dataset.tone = d <= 1 ? 'r' : d <= 5 ? 'y' : 'g'; };
   f.transport.addEventListener('change', tone); f.doc.addEventListener('change', tone); tone();
-  const reopen = car => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id; render(); };
+  const reopen = (car, keep) => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id; const y = scrollY; st.noJump = !!keep; render(); if (keep) { scrollTo(0, y); setTimeout(() => scrollTo(0, y), 60); setTimeout(() => scrollTo(0, y), 400); } };
   const save = async () => {
     let client = f.client.value, mailR = null;
     const kb = { first: f.k_first.value, last: f.k_last.value, phone: f.k_phone.value, email: f.k_email.value, address: f.k_address.value, zip: f.k_zip.value, city: f.k_city.value };
@@ -326,7 +329,7 @@ function carForm(c0, box) {
   const addFiles = async (kind, list) => {
     const all = [...list].filter(x => okFile(kind, x)); if (!all.length) return toast(kind === 'docs' ? 'Brak plików.' : 'To nie są zdjęcia.');
     if (!c.id) { pend[kind].push(...all); dirty = true; const el = box.querySelector(`[data-pend="${kind}"]`); el.textContent = `Do wgrania po zapisaniu auta: ${pend[kind].length} ${kind === 'docs' ? 'plik(ów)' : 'zdjęć'}`; return; }
-    const r = await upload(c.id, kind, all); if (r) { toast(`Dodano ${all.length}.`); reopen(r.car); }
+    const r = await upload(c.id, kind, all); if (r) { toast(`Dodano ${all.length}.`); reopen(r.car, true); }
   };
   box.querySelectorAll('[data-up]').forEach(inp => inp.onchange = () => { addFiles(inp.dataset.up, inp.files); inp.value = ''; });
   box.querySelectorAll('[data-dz]').forEach(z => {
@@ -335,7 +338,17 @@ function carForm(c0, box) {
     z.addEventListener('drop', e => { e.preventDefault(); addFiles(z.dataset.dz, e.dataTransfer.files); });
   });
   box.querySelectorAll('[data-addl]').forEach(b => b.onclick = async () => { const v = box.querySelector(`[data-lnk="${b.dataset.addl}"]`).value; const r = await api(`cars/${c.id}/links/${b.dataset.addl}`, { method: 'POST', body: { urls: v } }); reopen(r.car); });
-  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => ask('Usunąć ten plik?', 'Usuń', async () => { const [kind, n] = b.dataset.del.split(':'); const r = await api(`cars/${c.id}/files/${kind}/${n}`, { method: 'DELETE' }); reopen(r.car); }));
+  // usuwanie: ✕ = jeden plik od razu; zaznaczone / wszystkie = z pytaniem „n/razem”
+  const delMany = (kind, idx) => { if (!idx.length) return; const tot = (c[KEYS[kind]] || []).length, what = kind === 'docs' ? 'plików' : 'zdjęć';
+    const go = async () => { const r = await api(`cars/${c.id}/files/${kind}/usun`, { method: 'POST', body: { idx } }); toast(`Usunięto ${r.removed}.`); reopen(r.car, true); };
+    if (idx.length === 1) return go(); ask(`Czy na pewno usunąć ${idx.length}/${tot} ${what}?`, 'Usuń', go); };
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const [kind, n] = b.dataset.del.split(':'); delMany(kind, [+n]); });
+  box.querySelectorAll('[data-st]').forEach(T => { const kind = T.dataset.st, picks = () => [...box.querySelectorAll(`[data-pick="${kind}"]`)], sel = () => picks().filter(x => x.checked).map(x => +x.value);
+    const upd = () => { const k = sel().length, b = T.querySelector('[data-delsel]'); b.disabled = !k; b.textContent = `Usuń zaznaczone (${k})`; T.querySelector('[data-selall]').textContent = k && k === picks().length ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'; picks().forEach(x => x.closest('figure').classList.toggle('picked', x.checked)); };
+    picks().forEach(x => x.onchange = upd);
+    T.querySelector('[data-selall]').onclick = () => { const all = sel().length !== picks().length; picks().forEach(x => x.checked = all); upd(); };
+    T.querySelector('[data-delsel]').onclick = () => delMany(kind, sel());
+    T.querySelector('[data-delall]').onclick = () => delMany(kind, picks().map(x => +x.value)); });
 }
 async function upload(id, kind, all) {
   let r; for (let n = 0; n < all.length; n += 8) { const fd = new FormData(); all.slice(n, n + 8).forEach(x => fd.append('files', x)); toast(`Wgrywam ${Math.min(n + 8, all.length)} / ${all.length}…`); r = await api(`cars/${id}/files/${kind}`, { method: 'POST', body: fd }); }
