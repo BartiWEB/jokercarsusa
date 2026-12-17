@@ -209,3 +209,5 @@ details.pc:not([open]) .pc-up{display:none}
 /* iOS: pola daty nie wychodzą poza ekran */
 input[type=date],input[type=datetime-local],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
 input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+
+@media(max-width:900px){.ad{align-content:start;grid-template-rows:auto 1fr}.side{align-self:start;align-items:center}.side button{align-self:center}}
