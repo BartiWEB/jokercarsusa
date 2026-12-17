@@ -261,12 +261,15 @@ function carForm(c0, box) {
   const T = D.taxonomies || {};
   const k = D.clients.find(x => x.id === c.client) || null;
   const i = (n, v, lab, t = 'text', extra = '') => `<label>${lab}<input name="${n}" type="${t}" value="${esc(v)}" ${extra}></label>`;
+  const ACC = kind => kind === 'docs' ? 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt' : 'image/*';
+  const pend = { auction: [], port: [], appr: [], docs: [] };
   const gal = (kind, key, label) => {
     const L = c[key] || [];
     return `<div class="sec"><div class="row"><h3>${label}${kind === 'appr' ? ` <span style="color:${L.length >= 20 ? 'var(--gr)' : 'var(--y)'}">${L.length} / 20</span>` : ` <span class="sub" style="font-size:14px">(${L.length})</span>`}</h3>${L.some(f => f.name) ? `<a class="btn wh sm" href="/admin/api/cars/${c.id}/zip/${kind}">Pobierz wszystkie (ZIP)</a>` : ''}</div>
     ${L.length ? `<div class="gal2">${L.map((f, n) => `<figure>${kind === 'docs' ? `<a href="${esc(carSrc(c, kind, f))}" target="_blank" class="doc">📄 ${esc(f.orig || f.url || f.name)}</a>` : `<a href="${esc(carSrc(c, kind, f))}" target="_blank"><img src="${esc(carSrc(c, kind, f))}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`}${f.by === 'klient' ? '<span class="by">klient</span>' : ''}<button type="button" data-del="${kind}:${n}" aria-label="Usuń">✕</button></figure>`).join('')}</div>` : `<p class="sub">${kind === 'appr' ? 'Brak zdjęć. Wgrywa je biuro albo klient w swoim panelu (min. 20).' : 'Brak plików.'}</p>`}
-    <div class="tools" style="margin-top:10px"><label class="btn ghost sm" style="cursor:pointer">+ Wgraj ${kind === 'docs' ? 'pliki' : 'zdjęcia'} (można zaznaczyć wiele naraz)<input type="file" accept="${kind === 'docs' ? 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt' : 'image/*'}" multiple data-up="${kind}" hidden></label>
-    ${kind !== 'appr' ? `<input class="inp" data-lnk="${kind}" placeholder="…albo wklej link(i) do zdjęć https://" style="flex:1 1 260px"><button type="button" class="btn ghost sm" data-addl="${kind}">Dodaj link</button>` : ''}</div></div>`;
+    <label class="dropz" data-dz="${kind}"><input type="file" accept="${ACC(kind)}" multiple data-up="${kind}" hidden><b>⬇ Przeciągnij tu ${kind === 'docs' ? 'pliki' : 'zdjęcia'} z komputera</b><span>albo kliknij, żeby wybrać (można zaznaczyć wiele naraz)</span><span class="pend" data-pend="${kind}"></span></label>
+    <div class="tools" style="margin-top:10px">
+    ${c.id && kind !== 'appr' ? `<input class="inp" data-lnk="${kind}" placeholder="…albo wklej link(i) do zdjęć https://" style="flex:1 1 260px"><button type="button" class="btn ghost sm" data-addl="${kind}">Dodaj link</button>` : ''}</div></div>`;
   };
   box.innerHTML = `<form class="cf" autocomplete="off">
   <div class="sec"><div class="row"><h3>Klient</h3>${k ? `<span class="badge ${k.active ? 'b-publish' : 'b-draft'}">${k.active ? 'Konto aktywne' : 'Czeka na 1. logowanie'}</span>` : ''}</div>
@@ -285,7 +288,7 @@ function carForm(c0, box) {
    <label style="grid-column:1/-1">Link: upoważnienie do odprawy celnej (klient kliknie i uzupełni)<input name="auth" type="text" inputmode="url" value="${esc(c.auth)}" placeholder="https://"></label></div>
    <div class="yn2"><label class="sw2">Tłumaczenie dokumentów<input type="checkbox" name="tr"${c.tr ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label><label class="sw2">Wycena do akcyzy<input type="checkbox" name="ex"${c.ex ? ' checked' : ''}><b class="yes">TAK</b><b class="no">NIE</b></label></div>
    <div class="fg" style="margin-top:12px"><label class="stsel">Dokumenty pojazdu<select name="doc">${D.DOCS.map((t, n) => `<option value="${n}"${n === (+c.doc || 0) ? ' selected' : ''}>${n + 1}. ${esc(t)}</option>`).join('')}</select></label></div></div>
-  ${c.id ? gal('auction', 'auction', 'Zdjęcia z aukcji') + gal('port', 'port_ph', 'Zdjęcia z portu (klient może pobrać)') + gal('appr', 'appr', 'Zdjęcia do wyceny rzeczoznawcy') + gal('docs', 'docs_f', 'Dokumenty do pobrania przez klienta') : '<p class="sub" style="margin-top:14px">Zapisz auto, a pojawią się pola na zdjęcia z aukcji, z portu i do wyceny rzeczoznawcy.</p>'}
+  ${gal('auction', 'auction', 'Zdjęcia z aukcji') + gal('port', 'port_ph', 'Zdjęcia z portu (klient może pobrać)') + gal('appr', 'appr', 'Zdjęcia do wyceny rzeczoznawcy') + gal('docs', 'docs_f', 'Dokumenty do pobrania przez klienta')}
   <div class="cbar">${c.id ? '<button type="button" class="btn ghost sm dng" id="cdel">Usuń auto</button>' : ''}<label class="sw2"${c.id ? '' : ' hidden'}>E-mail do klienta o zmianie statusu<input type="checkbox" name="notify" checked></label><button class="btn red sm" type="submit">${c.id ? 'Zapisz zmiany' : 'Zapisz auto'}</button></div>
   </form>`;
   const f = box.querySelector('form');
@@ -310,16 +313,33 @@ function carForm(c0, box) {
     if (!f.make.value.trim() && !f.vin.value.trim()) { f.make.focus(); return toast('Wpisz markę albo VIN.'); }
     const body = { client, make: f.make.value, model: f.model.value, vin: f.vin.value, buy: f.buy.value, year: f.year.value, engine: f.engine.value, miles: f.miles.value, port: f.port.value,
       transport: +f.transport.value, container: f.container.value, carrier: f.carrier.value, tracking: f.tracking.value, auth: f.auth.value, tr: f.tr.checked, ex: f.ex.checked, doc: +f.doc.value, notify: f.notify.checked };
-    const r = c.id ? await api('cars/' + c.id, { method: 'PUT', body }) : await api('cars', { method: 'POST', body });
+    let r = c.id ? await api('cars/' + c.id, { method: 'PUT', body }) : await api('cars', { method: 'POST', body });
+    if (!c.id) for (const kind of Object.keys(pend)) if (pend[kind].length) { const u = await upload(r.car.id, kind, pend[kind]); if (u) r = u; }
     toast('Zapisano: ' + r.car.title); reopen(r.car); if (mailR) mailBox(mailR);
   };
   f.onsubmit = e => { e.preventDefault(); save().catch(() => {}); };
   curSave = () => save().catch(() => {});
   const kc = box.querySelector('#kcode'); if (kc) kc.onclick = () => ask('Wysłać klientowi nowy kod? Jeśli ma już hasło, przestanie działać.', 'Wyślij kod', async () => { const r = await api(`clients/${c.client}/code`, { method: 'POST' }); Object.assign(D.clients.find(x => x.id === c.client), r.client); mailBox(r); });
   const del = box.querySelector('#cdel'); if (del) del.onclick = () => ask(`Usunąć auto ${c.title || ''} z panelu razem ze zdjęciami? Tego nie da się cofnąć.`, 'Usuń auto', async () => { await api('cars/' + c.id, { method: 'DELETE' }); D.cars = D.cars.filter(x => x.id !== c.id); st.openCar = null; dirty = false; render(); });
-  box.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => { const all = [...inp.files]; let r; for (let n = 0; n < all.length; n += 8) { const fd = new FormData(); all.slice(n, n + 8).forEach(x => fd.append('files', x)); toast(`Wgrywam ${Math.min(n + 8, all.length)} / ${all.length}…`); r = await api(`cars/${c.id}/files/${inp.dataset.up}`, { method: 'POST', body: fd }); } if (r) { toast(`Dodano ${all.length}.`); reopen(r.car); } });
+  // wgrywanie: kliknięcie albo przeciągnięcie plików z komputera; przy nowym aucie pliki czekają do „Zapisz auto”
+  const okFile = (kind, x) => kind === 'docs' || /^image\//.test(x.type);
+  const addFiles = async (kind, list) => {
+    const all = [...list].filter(x => okFile(kind, x)); if (!all.length) return toast(kind === 'docs' ? 'Brak plików.' : 'To nie są zdjęcia.');
+    if (!c.id) { pend[kind].push(...all); dirty = true; const el = box.querySelector(`[data-pend="${kind}"]`); el.textContent = `Do wgrania po zapisaniu auta: ${pend[kind].length} ${kind === 'docs' ? 'plik(ów)' : 'zdjęć'}`; return; }
+    const r = await upload(c.id, kind, all); if (r) { toast(`Dodano ${all.length}.`); reopen(r.car); }
+  };
+  box.querySelectorAll('[data-up]').forEach(inp => inp.onchange = () => { addFiles(inp.dataset.up, inp.files); inp.value = ''; });
+  box.querySelectorAll('[data-dz]').forEach(z => {
+    ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, e => { if (![...(e.dataTransfer.types || [])].includes('Files')) return; e.preventDefault(); z.classList.add('on'); }));
+    ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, () => z.classList.remove('on')));
+    z.addEventListener('drop', e => { e.preventDefault(); addFiles(z.dataset.dz, e.dataTransfer.files); });
+  });
   box.querySelectorAll('[data-addl]').forEach(b => b.onclick = async () => { const v = box.querySelector(`[data-lnk="${b.dataset.addl}"]`).value; const r = await api(`cars/${c.id}/links/${b.dataset.addl}`, { method: 'POST', body: { urls: v } }); reopen(r.car); });
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => ask('Usunąć ten plik?', 'Usuń', async () => { const [kind, n] = b.dataset.del.split(':'); const r = await api(`cars/${c.id}/files/${kind}/${n}`, { method: 'DELETE' }); reopen(r.car); }));
+}
+async function upload(id, kind, all) {
+  let r; for (let n = 0; n < all.length; n += 8) { const fd = new FormData(); all.slice(n, n + 8).forEach(x => fd.append('files', x)); toast(`Wgrywam ${Math.min(n + 8, all.length)} / ${all.length}…`); r = await api(`cars/${id}/files/${kind}`, { method: 'POST', body: fd }); }
+  return r;
 }
 function clientsView() {
   const q = (st.cq || '').toLowerCase();
@@ -490,6 +510,8 @@ setInterval(pulse, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
 window.addEventListener('focus', pulse);
 window.jcPulse = pulse;
+// upuszczenie pliku obok strefy nie otwiera go w przeglądarce
+['dragover', 'drop'].forEach(ev => addEventListener(ev, e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files') && !e.target.closest('[data-dz]')) e.preventDefault(); }));
 
 boot();
 })();
