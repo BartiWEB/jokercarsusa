@@ -304,7 +304,10 @@ function carForm(c0, box) {
   const tone = () => { const t = +f.transport.value, d = +f.doc.value;
     f.transport.dataset.tone = t <= 2 ? 'r' : t <= 4 ? 'y' : 'g'; f.doc.dataset.tone = d <= 1 ? 'r' : d <= 5 ? 'y' : 'g'; };
   f.transport.addEventListener('change', tone); f.doc.addEventListener('change', tone); tone();
-  const reopen = (car, keep) => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id; const y = scrollY; st.noJump = !!keep; render(); if (keep) { scrollTo(0, y); setTimeout(() => scrollTo(0, y), 60); setTimeout(() => scrollTo(0, y), 400); } };
+  const reopen = (car, keep) => { dirty = false; const ix = D.cars.findIndex(x => x.id === car.id); if (ix < 0) D.cars.unshift(car); else D.cars[ix] = car; st.openCar = car.id;
+    // zdjęcia (usuwanie / wgrywanie): przebuduj tylko tę kartę, bez przeładowania listy – ekran nie skacze
+    if (keep && c.id === car.id && box.isConnected) { const y = scrollY; const h = box.offsetHeight; box.style.minHeight = h + 'px'; carForm(car, box); scrollTo(0, y); requestAnimationFrame(() => { box.style.minHeight = ''; scrollTo(0, y); }); return; }
+    render(); };
   const save = async () => {
     let client = f.client.value, mailR = null;
     const kb = { first: f.k_first.value, last: f.k_last.value, phone: f.k_phone.value, email: f.k_email.value, address: f.k_address.value, zip: f.k_zip.value, city: f.k_city.value };
@@ -527,7 +530,7 @@ async function pulse() {
   if (busy()) return;
   if (mode === 'www' && view === 'zapytania' && st.leadsSig && r.leadsSig !== st.leadsSig && !document.querySelector('details.car[open]')) leadsView();
   if (mode === 'panel' && pview === 'auta' && st.carsSig && r.carsSig !== st.carsSig) {
-    const c = await api('cars').catch(() => null); if (c && !busy()) { const y = scrollY; D.cars = c.cars; carsView(); setTimeout(() => scrollTo(0, y), 30); } }
+    const c = await api('cars').catch(() => null); if (c && !busy() && !document.querySelector('details.pc[open]')) { const y = scrollY; D.cars = c.cars; carsView(); setTimeout(() => scrollTo(0, y), 30); } }
   st.carsSig = r.carsSig;
 }
 setInterval(pulse, 20000);

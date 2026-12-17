@@ -57,13 +57,20 @@
 <% const mine = (p.appr || []).filter(f => f.name && f.by !== 'biuro').length; %>
 <% if (mine > 1) { %><div class="seltools" data-car="<%= a.id %>" data-total="<%= n %>"><button type="button" class="btn ghost sm" data-selall>Zaznacz wszystkie</button><button type="button" class="btn ghost sm" data-delsel disabled>Usuń zaznaczone (0)</button><button type="button" class="btn ghost sm dng" data-delall>Usuń wszystkie moje (<%= mine %>)</button></div><% } %>
 <% if (n) { %><div class="gal" data-car="<%= a.id %>" data-total="<%= n %>"><% p.appr.forEach((f, i) => { %><figure><img src="<%= src('appr', f) %>" alt="Zdjęcie <%= i + 1 %>" loading="lazy" referrerpolicy="no-referrer"><% if (f.name && f.by !== 'biuro') { %><label class="fsel" title="Zaznacz do usunięcia"><input type="checkbox" value="<%= f.name %>" aria-label="Zaznacz zdjęcie <%= i + 1 %>"></label><form method="post" action="/panel-klienta/zdjecia/<%= a.id %>/usun/" data-del1><input type="hidden" name="name" value="<%= f.name %>"><button type="submit" aria-label="Usuń zdjęcie <%= i + 1 %>">✕</button></form><% } %></figure><% }) %></div><% } %>
-<script>{const g=document.querySelector('.gal[data-car]');if(g){const id=g.dataset.car,tot=+g.dataset.total,T=document.querySelector('.seltools');
+<script>{const g=document.querySelector('.gal[data-car]');if(g){const id=g.dataset.car;let tot=+g.dataset.total,T=document.querySelector('.seltools');
 const boxes=()=>[...g.querySelectorAll('.fsel input')],picked=()=>boxes().filter(b=>b.checked).map(b=>b.value);
 const del=async names=>{if(!names.length)return;if(names.length>1&&!confirm(`Czy na pewno usunąć ${names.length}/${tot} zdjęć?`))return;
  const body=new URLSearchParams();names.forEach(n=>body.append('name',n));
- try{await fetch(`/panel-klienta/zdjecia/${id}/usun/`,{method:'POST',headers:{'X-Requested-With':'fetch'},body})}catch(e){}
- sessionStorage.setItem('jcY',scrollY);location.reload()};
-const upd=()=>{if(!T)return;const k=picked().length,b=T.querySelector('[data-delsel]');b.disabled=!k;b.textContent=`Usuń zaznaczone (${k})`;T.querySelector('[data-selall]').textContent=k&&k===boxes().length?'Odznacz wszystkie':'Zaznacz wszystkie';boxes().forEach(x=>x.closest('figure').classList.toggle('picked',x.checked))};
+ let ok=false;try{ok=(await fetch(`/panel-klienta/zdjecia/${id}/usun/`,{method:'POST',headers:{'X-Requested-With':'fetch'},body})).ok}catch(e){}
+ if(!ok){sessionStorage.setItem('jcY',scrollY);return location.reload()}
+ // bez przeładowania: usuń miniatury i popraw liczniki na miejscu
+ boxes().filter(b=>names.includes(b.value)).forEach(b=>b.closest('figure').remove());
+ tot-=names.length;g.dataset.total=tot;const M=<%= MIN_FOTO %>,rz=document.getElementById('rz'),cnt=rz&&rz.querySelector('.row b'),mt=rz&&rz.querySelector('.meter');
+ if(cnt){cnt.textContent=`${tot} / ${M}${tot>=M?' ✓':''}`;cnt.style.color=tot>=M?'var(--gr)':'var(--y)'}
+ if(mt){mt.classList.toggle('full',tot>=M);mt.querySelector('i').style.width=Math.min(100,tot/M*100)+'%'}
+ if(T){const left=boxes().length;if(left<2)T.remove();else T.querySelector('[data-delall]').textContent=`Usuń wszystkie moje (${left})`}
+ if(!g.querySelector('figure'))g.remove();upd()};
+const upd=()=>{if(!T||!T.isConnected)return;const k=picked().length,b=T.querySelector('[data-delsel]');b.disabled=!k;b.textContent=`Usuń zaznaczone (${k})`;T.querySelector('[data-selall]').textContent=k&&k===boxes().length?'Odznacz wszystkie':'Zaznacz wszystkie';boxes().forEach(x=>x.closest('figure').classList.toggle('picked',x.checked))};
 g.addEventListener('change',e=>{if(e.target.closest('.fsel'))upd()});
 g.querySelectorAll('[data-del1]').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();del([f.querySelector('[name=name]').value])}));
 if(T){T.querySelector('[data-selall]').onclick=()=>{const all=picked().length!==boxes().length;boxes().forEach(b=>b.checked=all);upd()};
