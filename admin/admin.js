@@ -86,7 +86,7 @@ function listView() {
   <select data-f="cond">${optList(T.condition || [], st.cond, 'Wszystkie stany')}</select><select data-f="cat">${optList(T.category || [], st.cat, 'Wszystkie kategorie')}</select><select data-f="type">${optList(T.type || [], st.type, 'Wszystkie typy')}</select>
   <select data-f="make">${optList(T.make || [], st.make, 'Wszystkie marki')}</select><select data-f="model">${optList(models, st.model, 'Wszystkie modele')}</select>
   <input type="search" id="q" placeholder="Szukaj: tytuł, VIN, klient…" value="${esc(st.q)}"></div>
-  <table class="tb"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Zaznacz wszystkie"></th><th class="hm">ID</th><th>Tytuł</th><th class="hm">VIN</th><th>Stan</th><th class="hm">Kategoria</th><th class="hm">Marka</th><th>Cena</th><th class="hm" title="Wyświetlenia ogłoszenia na stronie">👁</th><th title="Wyróżnione">★</th><th class="hm">Data</th><th>Status</th></tr></thead>
+  <table class="tb"><thead><tr><th style="width:36px"><input type="checkbox" id="all" aria-label="Zaznacz / odznacz wszystkie"${rows.length && rows.every(l => st.sel.has(l.id)) ? ' checked' : ''}></th><th class="hm">ID</th><th>Tytuł</th><th class="hm">VIN</th><th>Stan</th><th class="hm">Kategoria</th><th class="hm">Marka</th><th>Cena</th><th class="hm" title="Wyświetlenia ogłoszenia na stronie">👁</th><th title="Wyróżnione">★</th><th class="hm">Data</th><th>Status</th></tr></thead>
   <tbody>${rows.map(l => `<tr><td><input type="checkbox" data-c="${l.id}"${st.sel.has(l.id) ? ' checked' : ''} aria-label="Zaznacz"></td><td class="hm">${l.id}</td>
   <td><a class="tt" href="#" data-e="${l.id}">${esc(l.title)}</a>
   <div class="act"><button data-e="${l.id}">Edytuj</button><a href="/listing/${esc(l.slug)}/" target="_blank">Zobacz</a>${l.status === 'trash' ? `<button data-st="${l.id}:publish">Przywróć</button><button class="dng" data-del="${l.id}">Usuń na stałe</button>` : `<button class="dng" data-st="${l.id}:trash">Kosz</button>`}</div></td>
@@ -98,7 +98,9 @@ function listView() {
   m.querySelectorAll('[data-f]').forEach(s => s.onchange = () => { st[s.dataset.f] = s.value; if (s.dataset.f === 'make') st.model = ''; st.page = 1; listView(); });
   const qi = m.querySelector('#q'); qi.oninput = () => { st.q = qi.value; st.page = 1; const p = qi.selectionStart; listView(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
   m.querySelectorAll('[data-e]').forEach(b => b.onclick = e => { e.preventDefault(); st.editId = +b.dataset.e; view = 'edytor'; render(); });
-  m.querySelectorAll('[data-c]').forEach(c => c.onchange = () => c.checked ? st.sel.add(+c.dataset.c) : st.sel.delete(+c.dataset.c));
+  const allSync = () => { const a = m.querySelector('#all'), k = rows.filter(l => st.sel.has(l.id)).length; a.checked = !!rows.length && k === rows.length; a.indeterminate = k > 0 && k < rows.length; };
+  m.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { c.checked ? st.sel.add(+c.dataset.c) : st.sel.delete(+c.dataset.c); allSync(); });
+  allSync();
   m.querySelector('#all').onchange = e => { rows.forEach(l => e.target.checked ? st.sel.add(l.id) : st.sel.delete(l.id)); listView(); };
   m.querySelector('#apply').onclick = async () => { const s = m.querySelector('#bulk').value; if (!s || !st.sel.size) return toast('Zaznacz ogłoszenia i wybierz działanie.'); await api('listings/bulk', { method: 'POST', body: { ids: [...st.sel], status: s } }); D.listings.forEach(l => { if (st.sel.has(l.id)) l.status = s; }); st.sel.clear(); toast('Zmieniono status.'); listView(); };
   m.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { const [id, s] = b.dataset.st.split(':'); await api('listings/bulk', { method: 'POST', body: { ids: [+id], status: s } }); D.listings.find(l => l.id === +id).status = s; listView(); });
