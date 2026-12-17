@@ -537,6 +537,13 @@ setInterval(pulse, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
 window.addEventListener('focus', pulse);
 window.jcPulse = pulse;
+// telefon: pasek „Zapisz” przyklejony do dołu tylko dla formularza, który jest teraz na ekranie
+let fxT = 0;
+const fxBar = () => { fxT = 0; const mob = matchMedia('(max-width:700px)').matches, mid = innerHeight / 2; let best = null;
+  document.querySelectorAll('form.cf').forEach(f => { const r = f.getBoundingClientRect(); if (mob && r.top < mid && r.bottom > mid) best = f; });
+  document.querySelectorAll('form.cf .cbar').forEach(b => b.classList.toggle('fx', !!best && b.closest('form') === best)); };
+['scroll', 'resize'].forEach(ev => addEventListener(ev, () => { if (!fxT) fxT = requestAnimationFrame(fxBar); }, { passive: true }));
+new MutationObserver(() => { if (!fxT) fxT = requestAnimationFrame(fxBar); }).observe(document.getElementById('app'), { childList: true, subtree: true });
 // podgląd zdjęć w karcie auta: w tym samym oknie, strzałki / klawiatura / przesuwanie palcem
 document.addEventListener('click', e => {
   const a = e.target.closest('.gal2 figure > a'); if (!a || !a.querySelector('img') || e.ctrlKey || e.metaKey) return;

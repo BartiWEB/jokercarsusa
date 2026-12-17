@@ -13,7 +13,7 @@
 <% if (!locals.noTheme) { %><script>try{if(localStorage.getItem("jcTheme")==="light")document.documentElement.classList.add("light")}catch(e){}</script><% } %>
 <link rel="stylesheet" href="/assets/site.css?v=<%= v %>">
 <% if (locals.panelCss) { %><link rel="stylesheet" href="/assets/panel.css?v=<%= v %>"><% } %>
-<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<% if (locals.noTheme) { %><link rel="manifest" href="/assets/panel-klienta.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Panel klienta"><% } %><meta name="theme-color" content="#0B1A30"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <% if (page.jsonld) { %><script type="application/ld+json"><%- JSON.stringify(page.jsonld).replace(/</g, '\\u003c') %></script><% } %>
 <style>#ldr{position:fixed;inset:0;z-index:999;background:#fff;display:grid;place-items:center;transition:opacity .5s,visibility .5s}#ldr.out{opacity:0;visibility:hidden}#ldr img{width:min(230px,58vw);height:auto;animation:ldp 1.1s ease-in-out infinite alternate}@keyframes ldp{from{transform:scale(.94);opacity:.75}to{transform:scale(1.04);opacity:1}}@media(prefers-reduced-motion:reduce){#ldr img{animation:none}}</style>
 <%- page.head || '' %>

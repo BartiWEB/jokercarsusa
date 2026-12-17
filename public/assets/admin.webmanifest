@@ -1,0 +1,1 @@
+{"name": "JOKER CARS USA – Joker admin", "short_name": "Joker admin", "start_url": "/admin/", "scope": "/admin/", "display": "standalone", "background_color": "#060E1C", "theme_color": "#0B1A30", "icons": [{"src": "/assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}]}

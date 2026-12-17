@@ -147,3 +147,50 @@ details.pc summary .achip.ok{background:rgba(61,220,132,.14);color:var(--gr)}
 .albd{position:fixed;bottom:16px;right:16px;color:#8FB4FF;font-weight:700;font-size:14px}
 .albz{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;cursor:pointer}
 @media(max-width:600px){.alb{padding:56px 8px}.albn{width:42px;height:42px;font-size:24px}}
+
+/* ===== TELEFON: panel admina jak aplikacja ===== */
+@media(max-width:700px){
+  /* nagłówek: logo + Wyloguj w 1. rzędzie, przełącznik Panel klientów / Strona www na całą szerokość pod spodem */
+  .ph .w{flex-wrap:wrap;gap:8px;padding-block:8px}
+  .ph .who{display:contents}
+  .ph .who #out{margin-left:auto;padding:8px 12px;min-height:0}
+  .ph .who .mode{order:3;flex:1 1 100%;display:flex}
+  .ph .who .mode button{flex:1;text-align:center;padding:9px 6px;font-size:14px}
+  /* menu strony www: przewijany pasek pod nagłówkiem */
+  .side{gap:6px;padding:8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);scroll-snap-type:x proximity}
+  .side::-webkit-scrollbar{display:none}
+  .side button{padding:9px 12px;font-size:14px;scroll-snap-align:start;white-space:nowrap}
+  .side a.btn{display:none}
+  .main,.pw{padding-inline:12px}
+  .main{padding-top:16px;padding-bottom:110px}
+  .main h1,.pw h1{font-size:26px}
+  input,select,textarea,.inp{font-size:16px!important}
+  /* tabele (ogłoszenia, klienci) jako karty */
+  table.tb,.tb tbody,.tb tr{display:block;width:100%}
+  .tb thead{display:none}
+  .tb tr{position:relative;padding:12px 12px 12px 14px;border-bottom:1px solid var(--ln)}
+  .tb td{display:inline-block;border:0;padding:3px 10px 3px 0;vertical-align:middle;font-size:14px}
+  .tb td:has(> input[type=checkbox]){position:absolute;right:6px;top:10px;padding:0}
+  .tb td:has(a.tt),.tb td:first-child:not(:has(> input)){display:block;padding-right:34px}
+  .tb td:has(a.tt) .act{gap:14px;font-size:14px;margin-top:6px}
+  .tb .star{font-size:18px}
+  .tb td.empty{display:block}
+  /* lista aut klientów */
+  details.pc summary{flex-wrap:wrap;padding:14px;font-size:14.5px}
+  details.pc summary > span:first-child{flex:1 1 calc(100% - 30px);min-width:0;overflow-wrap:anywhere}
+  details.pc summary .achip{margin-left:0;order:3}
+  details.pc .pcb{padding-inline:12px}
+  /* pasek „Zapisz” przyklejony do dołu ekranu */
+  .cbar.fx{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:60;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0B1A30;border-top:1px solid var(--ln);box-shadow:0 -10px 30px rgba(0,0,0,.45);justify-content:space-between}
+  .cbar{position:static;background:none}
+  .cbar .sw2{flex:1 1 100%;order:-1;font-size:13px;padding:8px 10px}
+  .cbar .btn{flex:1;justify-content:center}
+  .cbar .dng{flex:0 0 auto;margin-right:0}
+  .fg{grid-template-columns:1fr!important}
+  .gal2{grid-template-columns:repeat(3,1fr);gap:8px}
+  .gal2 figure button{width:30px;height:30px}
+  .seltools .btn{flex:1 1 auto;justify-content:center}
+  .dropz{padding:18px 10px}.dropz span{font-size:12.5px}
+  .row{flex-wrap:wrap;gap:10px}
+  .modal .box2{width:calc(100vw - 24px);max-height:calc(100vh - 40px);overflow:auto}
+}
